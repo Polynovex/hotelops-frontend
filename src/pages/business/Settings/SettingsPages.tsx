@@ -303,7 +303,7 @@ export const BusinessProfileSettingsPage = () => {
                       label="Receipt printer paper"
                       value={invoice.receiptWidth || '80'}
                       onChange={(e) => setInvoice({ ...invoice, receiptWidth: e.target.value })}
-                      helperText="The width of the thermal rolls in your receipt printers"
+                      helperText="For Bluetooth printers on the mobile app. Printing from a computer fits any paper automatically."
                       fullWidth
                       SelectProps={{ native: true }}
                     >

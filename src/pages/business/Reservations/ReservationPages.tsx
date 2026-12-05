@@ -919,16 +919,16 @@ export const ReservationDetailPage = () => {
     const esc = (value: unknown) =>
       String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const photoHtml = guestPhotoUrl
-      ? `<img src="${esc(guestPhotoUrl)}" alt="Guest Photo" style="width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid #ccc;" />`
+      ? `<img src="${esc(guestPhotoUrl)}" alt="Guest Photo" style="object-fit:cover;border-radius:8px;border:1px solid #ccc;" />`
       : '';
     win.document.write(`<!DOCTYPE html><html><head><title>Reservation ${esc(reservation.bookingNumber)}</title>
-      <style>body{font-family:Arial,sans-serif;padding:32px;max-width:600px;margin:auto}h2{margin-bottom:4px}.meta{color:#666;font-size:13px;margin-bottom:20px}.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}.label{font-weight:600}.photo-row{display:flex;gap:16px;align-items:flex-start;margin-bottom:20px}</style>
+      <style>@page{margin:4mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:13px;color:#000;margin:0 auto;padding:0;max-width:600px}h2{margin:0 0 4px;font-size:1.3em;overflow-wrap:anywhere}.meta{color:#444;font-size:.9em;margin-bottom:14px}.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ddd}.row span:last-child{text-align:right;overflow-wrap:anywhere}.label{font-weight:600;flex-shrink:0}.photo-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.photo-row img{width:100px;height:100px}@media screen{body{padding:24px}}@media print and (min-width:120mm){body{padding:8mm 4mm}}@media print and (max-width:90mm){body{font-size:11px}.photo-row{flex-direction:column}.photo-row>div{width:100%}.photo-row img{width:60px;height:60px}.brand{flex-direction:column;text-align:center}.brand img{margin:0 0 4px!important}}</style>
       </head><body>
       ${(() => {
         const owner = useAuthStore.getState().user;
         const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const logo = owner?.logoUrl && /^https:\/\//.test(owner.logoUrl) ? `<img src="${esc(owner.logoUrl)}" alt="" style="height:40px;max-width:160px;object-fit:contain;margin-right:12px" />` : '';
-        return `<div style="display:flex;align-items:center;margin-bottom:16px">${logo}<strong style="font-size:20px">${esc(owner?.hotelName || '')}</strong></div>`;
+        return `<div class="brand" style="display:flex;align-items:center;margin-bottom:16px">${logo}<strong style="font-size:20px">${esc(owner?.hotelName || '')}</strong></div>`;
       })()}
       <h2>Reservation &#8212; ${esc(reservation.bookingNumber)}</h2>
       <p class="meta">Printed ${new Date().toLocaleString()}</p>

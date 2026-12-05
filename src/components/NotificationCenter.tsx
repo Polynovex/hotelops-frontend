@@ -222,7 +222,15 @@ export function NotificationCenter() {
                   gap: 1,
                   borderBottom: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: (theme) => (item.isRead ? 'transparent' : alpha(theme.palette.primary.main, 0.06))
+                  borderRadius: 0,
+                  // The theme styles list rows for the navy sidebar (cream text);
+                  // this panel is white in light mode, so the text is black here.
+                  color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.text.primary : '#000'),
+                  bgcolor: (theme) => (item.isRead ? 'transparent' : alpha(theme.palette.primary.main, 0.06)),
+                  '&:hover': {
+                    color: (theme) => (theme.palette.mode === 'dark' ? theme.palette.text.primary : '#000'),
+                    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1)
+                  }
                 }}
               >
                 <Box

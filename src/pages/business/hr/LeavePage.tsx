@@ -43,6 +43,8 @@ const LeavePage = () => {
   const [statusFilter, setStatusFilter] = useState<LeaveStatus | ''>('');
   const isOwner = useAuthStore((state) => state.user?.role) === 'BUSINESS_ADMIN';
   const [approving, setApproving] = useState<LeaveRequestRecord | null>(null);
+  const [rejecting, setRejecting] = useState<LeaveRequestRecord | null>(null);
+  const [rejectNote, setRejectNote] = useState('');
   const [form, setForm] = useState({ startDate: '', endDate: '', notes: '', overrideReason: '' });
   const [overBalance, setOverBalance] = useState<string | null>(null);
   const [dialogError, setDialogError] = useState('');
@@ -112,8 +114,9 @@ const LeavePage = () => {
         await hrService.approveLeave(request.id);
         setToast('Leave approved');
       } else {
-        await hrService.rejectLeave(request.id);
-        setToast('Leave rejected');
+        await hrService.rejectLeave(request.id, rejectNote.trim() || undefined);
+        setToast('Leave rejected; the staff member has been told');
+        setRejecting(null);
       }
       await load();
     } catch (err: unknown) {
@@ -245,7 +248,10 @@ const LeavePage = () => {
                           variant="outlined"
                           color="error"
                           disabled={busyId === request.id}
-                          onClick={() => void review(request, false)}
+                          onClick={() => {
+                            setRejectNote('');
+                            setRejecting(request);
+                          }}
                         >
                           Reject
                         </Button>
@@ -274,7 +280,7 @@ const LeavePage = () => {
                 <TextField type="date" label="End" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} />
               </Stack>
               <Typography variant="body2">{daysBetween(form.startDate, form.endDate)} day{daysBetween(form.startDate, form.endDate) === 1 ? '' : 's'}</Typography>
-              <TextField label="Note to the staff member (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} fullWidth multiline minRows={2} />
+              <TextField label="Note to the staff member (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} helperText="Sent with their notification and email" fullWidth multiline minRows={2} />
               {overBalance && (
                 <Alert severity="warning">
                   {overBalance}
@@ -295,6 +301,27 @@ const LeavePage = () => {
             onClick={() => void confirmApprove()}
           >
             Approve
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(rejecting)} onClose={() => setRejecting(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Reject leave</DialogTitle>
+        <DialogContent>
+          {rejecting && (
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                {rejecting.staff ? `${rejecting.staff.firstName} ${rejecting.staff.lastName}` : 'The staff member'} asked for{' '}
+                {new Date(rejecting.requestedStartDate ?? rejecting.startDate).toLocaleDateString()} – {new Date(rejecting.requestedEndDate ?? rejecting.endDate).toLocaleDateString()}. They will get a notification and an email, with your note.
+              </Typography>
+              <TextField label="Note to the staff member (optional)" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} fullWidth multiline minRows={2} />
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRejecting(null)}>Cancel</Button>
+          <Button variant="contained" color="error" disabled={Boolean(busyId)} onClick={() => rejecting && void review(rejecting, false)}>
+            Reject
           </Button>
         </DialogActions>
       </Dialog>
