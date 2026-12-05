@@ -34,12 +34,16 @@ export const printElement = (elementId: string, title = document.title, options:
   doc.open();
   doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/</g, '&lt;')}</title>${styles}
 <style>
-  @page { margin: 12mm; }
+  /* No page size: the printer's paper (roll, A4, Letter) sets the width. */
+  @page { margin: 4mm; }
   html, body { background: #fff !important; color: #111 !important; margin: 0; }
+  @media print and (min-width: 120mm) { body { padding: 8mm; } }
+  .print-root { max-width: 100%; overflow-wrap: anywhere; }
+  .print-root img { max-width: 100%; height: auto; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .print-root { box-shadow: none !important; border: none !important; }
   ${options.keepColors ? `
-  .print-root { width: 190mm; margin: 0 auto; }
+  .print-root { width: 100%; max-width: 190mm; margin: 0 auto; }
   .print-root * { box-shadow: none !important; }` : `
   /* Plain black on white, whatever theme the app is in. */
   .print-root, .print-root * { color: #111 !important; background-color: transparent !important; box-shadow: none !important; }

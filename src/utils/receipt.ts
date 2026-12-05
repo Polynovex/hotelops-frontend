@@ -5,11 +5,12 @@ import type { PosOrderRow } from '../services/posFlow';
 /**
  * Receipts, one layout for all of them: POS, room folio, event and plain
  * payments. The server builds the receipt (receipt.service), so the web, the
- * desktop app, the mobile app and the emailed copy all show the same content;
- * only the paper differs, 58mm or 80mm thermal rolls set per business.
+ * desktop app, the mobile app and the emailed copy all show the same content.
+ * The printed page takes the width of whatever paper the printer has (58mm or
+ * 80mm roll, A4, Letter, PDF).
  *
- * In the desktop app it goes straight to the till printer; in a browser it
- * opens the print dialog sized for the roll (or "Save as PDF").
+ * In the desktop app it goes to the chosen printer; in a browser it opens the
+ * print dialog.
  */
 
 export type ReceiptLine = { description: string; detail?: string | null; quantity: number; unitPrice: number; amount: number };
@@ -44,10 +45,15 @@ export type ReceiptBusiness = { name: string; address?: string | null; phone?: s
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const money = (n: number) => (Number(n) || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** The receipt as a self-contained page for a 58mm or 80mm roll. */
+/**
+ * The receipt as a self-contained page that fits whatever paper the printer
+ * has: a 58mm or 80mm thermal roll, A4, Letter or "Save as PDF". No page size
+ * is forced; the layout fills the paper's width (up to a readable receipt
+ * column, centred on wide paper) and sizes its type for narrow, standard and
+ * wide paper. `width` only sets the on-screen preview width.
+ */
 export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
-  const narrow = width === 58;
-  const content = width - 6;
+  const preview = width - 6;
   const when = new Date(receipt.issuedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const isBill = receipt.title.toLowerCase() === 'bill';
   const meta: Array<[string, string]> = [
@@ -76,28 +82,44 @@ export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(receipt.title)} ${esc(receipt.receiptNumber)}</title>
 <style>
-  @page { size: ${width}mm auto; margin: 3mm; }
+  /* The printer's own paper sets the page; only the margin is ours. */
+  @page { margin: 3mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; width: ${content}mm; font-family: "Helvetica Neue", Arial, sans-serif; font-size: ${narrow ? 10.5 : 12}px; line-height: 1.35; color: #000; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 12px; line-height: 1.35; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .receipt { width: 100%; max-width: 100mm; margin: 0 auto; }
+  @media screen { .receipt { max-width: ${preview}mm; padding: 3mm 0; } }
   .c { text-align: center; }
-  .logo { display: block; margin: 0 auto 4px; max-width: ${narrow ? 36 : 48}mm; max-height: 16mm; object-fit: contain; }
-  .name { font-size: ${narrow ? 14 : 16}px; font-weight: 800; }
-  .muted { font-size: ${narrow ? 9.5 : 11}px; }
-  .rule { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+  .logo { display: block; margin: 0 auto 4px; max-width: 60%; max-height: 16mm; object-fit: contain; }
+  .name { font-size: 1.35em; font-weight: 800; overflow-wrap: anywhere; }
+  .muted { font-size: .9em; overflow-wrap: anywhere; }
+  .rule { border: 0; border-top: 1px dashed #000; margin: .5em 0; }
   .title { font-weight: 800; letter-spacing: .14em; margin: 2px 0; text-transform: uppercase; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   td, th { padding: 1px 0; vertical-align: top; }
-  .meta td:first-child { width: 38%; }
-  .meta td:last-child { text-align: right; word-break: break-word; }
-  th { font-size: ${narrow ? 9.5 : 10.5}px; text-align: left; border-bottom: 1px solid #000; padding-bottom: 2px; }
-  .qty { width: ${narrow ? 7 : 9}mm; text-align: right; padding-right: 2mm; }
-  .amt { width: ${narrow ? 18 : 22}mm; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meta td:first-child { width: 36%; padding-right: 2mm; }
+  .meta td:last-child { text-align: right; overflow-wrap: anywhere; }
+  th { font-size: .88em; text-align: left; border-bottom: 1px solid #000; padding-bottom: 2px; }
+  .qty { width: 2.6em; text-align: right; padding-right: .6em; }
+  .amt { width: 7.6em; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   th.amt, th.qty { text-align: right; }
-  .desc { word-break: break-word; }
-  .sub { font-size: ${narrow ? 9 : 10.5}px; }
-  .label { text-align: right; padding-right: 2mm; }
-  .strong td { font-weight: 800; font-size: ${narrow ? 12 : 14}px; padding-top: 2px; }
-</style></head><body>
+  .desc { overflow-wrap: anywhere; }
+  .sub { font-size: .88em; }
+  .label { text-align: right; padding-right: .6em; }
+  .strong td { font-weight: 800; font-size: 1.15em; padding-top: 2px; }
+  /* 58mm rolls: smaller type, tighter columns. */
+  @media print and (max-width: 62mm) {
+    body { font-size: 10.5px; }
+    .qty { width: 2.2em; padding-right: .4em; }
+    .amt { width: 7em; }
+    .meta td:first-child { width: 40%; }
+  }
+  /* A4, Letter and other sheet paper: a slightly larger centred receipt. */
+  @media print and (min-width: 110mm) {
+    body { font-size: 13px; }
+    .receipt { padding-top: 6mm; }
+  }
+</style></head><body><div class="receipt">
   ${receipt.issuer.logoUrl && /^https?:\/\//.test(receipt.issuer.logoUrl) ? `<img class="logo" src="${esc(receipt.issuer.logoUrl)}" alt="">` : ''}
   <div class="c name">${esc(receipt.issuer.name)}</div>
   ${receipt.issuer.address ? `<div class="c muted">${esc(receipt.issuer.address)}</div>` : ''}
@@ -123,7 +145,7 @@ export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
   <div class="c">${esc(receipt.thankYou)}</div>
   ${receipt.issuer.website ? `<div class="c muted">${esc(receipt.issuer.website)}</div>` : ''}
   ${receipt.poweredBy ? '<div class="c muted" style="margin-top:6px">Powered by HotelOpX</div>' : ''}
-</body></html>`;
+</div></body></html>`;
 };
 
 /** An unpaid POS order as a bill, in the same layout as a receipt. */
