@@ -56,6 +56,9 @@ export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
   const preview = width - 6;
   const when = new Date(receipt.issuedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const isBill = receipt.title.toLowerCase() === 'bill';
+  // The paid mark only on a receipt settled in full: on a bill or a part
+  // payment (balance still due) it would tell the guest they owe nothing.
+  const paidInFull = !isBill && receipt.total > 0 && receipt.balance <= 0.005;
   const meta: Array<[string, string]> = [
     [isBill ? 'Bill' : 'Receipt no.', receipt.receiptNumber],
     ['Date', when],
@@ -95,6 +98,10 @@ export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
   .muted { font-size: .9em; overflow-wrap: anywhere; }
   .rule { border: 0; border-top: 1px dashed #000; margin: .5em 0; }
   .title { font-weight: 800; letter-spacing: .14em; margin: 2px 0; text-transform: uppercase; }
+  .paid { text-align: center; margin: 4px 0 2px; color: #1B8A3A; }
+  .paid svg { display: block; width: 13mm; height: 13mm; margin: 0 auto 2px; }
+  .paid span { font-size: .85em; font-weight: 800; letter-spacing: .12em; }
+  @media print and (max-width: 62mm) { .paid svg { width: 10mm; height: 10mm; } }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   td, th { padding: 1px 0; vertical-align: top; }
   .meta td:first-child { width: 36%; padding-right: 2mm; }
@@ -126,6 +133,7 @@ export const renderReceiptHtml = (receipt: Receipt, width: 58 | 80 = 80) => {
   ${receipt.issuer.phone || receipt.issuer.email ? `<div class="c muted">${[receipt.issuer.phone, receipt.issuer.email].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
   <hr class="rule">
   <div class="c title">${esc(receipt.title)}</div>
+  ${paidInFull ? '<div class="paid"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 25l7 7 14-16" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PAID IN FULL</span></div>' : ''}
   <table class="meta">${meta.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
   <hr class="rule">
   <table>
