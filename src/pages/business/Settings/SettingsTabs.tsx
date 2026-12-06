@@ -6,6 +6,7 @@ import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded';
 import PaymentsRounded from '@mui/icons-material/PaymentsRounded';
 import BackupRounded from '@mui/icons-material/BackupRounded';
 import LockClockRounded from '@mui/icons-material/LockClockRounded';
+import BeachAccessRounded from '@mui/icons-material/BeachAccessRounded';
 
 /**
  * Navigation between the settings pages.
@@ -24,7 +25,8 @@ const ALL_TABS = [
   { label: 'Tax', path: '/business/settings/tax', icon: <ReceiptLongRounded /> },
   { label: 'Payments', path: '/business/settings/payments', icon: <PaymentsRounded /> },
   { label: 'Backup', path: '/business/settings/backup', icon: <BackupRounded /> },
-  { label: 'Session', path: '/business/settings/security', icon: <LockClockRounded /> }
+  { label: 'Session', path: '/business/settings/security', icon: <LockClockRounded /> },
+  { label: 'Leave', path: '/business/settings/leave', icon: <BeachAccessRounded /> }
 ];
 
 export function SettingsTabs() {
