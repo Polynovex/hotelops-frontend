@@ -26,6 +26,7 @@ import {
 import MarkEmailReadIcon from '@mui/icons-material/MarkEmailReadRounded';
 import BlockIcon from '@mui/icons-material/BlockRounded';
 import UndoIcon from '@mui/icons-material/UndoRounded';
+import SyncIcon from '@mui/icons-material/SyncRounded';
 import Layout from '../../components/Layout';
 import { api } from '../../services/api';
 import { EmptyState, MetricCard, PageHeader } from '../../components/premium';
@@ -40,6 +41,18 @@ interface Suppression {
   messageId: string | null;
   createdAt: string;
 }
+
+/** How the last read of the AWS SES account suppression list went. */
+interface AwsSync {
+  ok: boolean;
+  awsCount: number;
+  added: number;
+  removed: number;
+  syncedAt: string;
+  error?: string;
+}
+
+const AWS_SOURCE_DETAIL = 'AWS SES account suppression list';
 
 const REASON_LABEL: Record<Reason, string> = {
   HARD_BOUNCE: 'Address does not exist',
@@ -76,16 +89,21 @@ export default function EmailSuppressions() {
   const [releasing, setReleasing] = useState<Suppression | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState('');
+  const [aws, setAws] = useState<AwsSync | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (refresh = false) => {
     setLoading(true);
     setError('');
     try {
       const { data } = await api.get('/admin/email/suppressions', {
-        params: { limit: rowsPerPage, offset: page * rowsPerPage }
+        params: { limit: rowsPerPage, offset: page * rowsPerPage, ...(refresh ? { refresh: 1 } : {}) }
       });
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
+      setAws(data.aws ?? null);
+      if (refresh && data.aws?.ok) {
+        setToast(`Synced with AWS: ${data.aws.awsCount} on the AWS list, ${data.aws.added} added, ${data.aws.removed} removed.`);
+      }
     } catch (err: any) {
       setError(err?.response?.data?.error ?? 'Could not load the blocked address list.');
     } finally {
@@ -120,7 +138,20 @@ export default function EmailSuppressions() {
         <PageHeader
           title="Blocked email addresses"
           subtitle="Addresses that rejected our mail or reported it as spam. Nothing further is sent to them."
+          actions={
+            <Button variant="outlined" startIcon={<SyncIcon />} onClick={() => void load(true)} disabled={loading}>
+              Sync with AWS
+            </Button>
+          }
         />
+
+        {aws && (
+          <Alert severity={aws.ok ? 'info' : 'warning'} sx={{ mb: 2 }}>
+            {aws.ok
+              ? `Kept in step with the AWS SES account suppression list (${aws.awsCount} address${aws.awsCount === 1 ? '' : 'es'} there). Last checked ${new Date(aws.syncedAt).toLocaleString()}. Unblocking an address here also removes it from AWS.`
+              : `Could not read the AWS SES suppression list: ${aws.error ?? 'unknown error'} The list below shows only what the platform recorded itself.`}
+          </Alert>
+        )}
 
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
           <Box sx={{ flex: 1 }}>
@@ -194,7 +225,13 @@ export default function EmailSuppressions() {
                           }}
                         >
                           <Tooltip title={item.detail ?? ''}>
-                            <span>{item.detail ?? '—'}</span>
+                            <span>
+                              {item.detail === AWS_SOURCE_DETAIL ? (
+                                <Chip size="small" label="AWS suppression list" variant="outlined" />
+                              ) : (
+                                item.detail ?? '—'
+                              )}
+                            </span>
                           </Tooltip>
                         </TableCell>
                         <TableCell>{new Date(item.createdAt).toLocaleDateString()}</TableCell>
