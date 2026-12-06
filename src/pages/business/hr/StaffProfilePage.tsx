@@ -82,7 +82,7 @@ const StaffProfilePage: React.FC = () => {
   const canEdit = can('EDIT_STAFF');
   const canPay = can('VIEW_PAYROLL');
   const role = useAuthStore((state) => state.user?.role);
-  const canUnlock = role === 'BUSINESS_ADMIN' || role === 'MANAGER';
+  const canUnlock = role === 'BUSINESS_ADMIN' || role === 'MANAGER' || role === 'HR';
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [unlock, setUnlock] = useState({ minutes: '60', reason: '' });
   const [unlockNote, setUnlockNote] = useState('');

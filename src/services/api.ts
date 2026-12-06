@@ -119,6 +119,7 @@ export type UserRole =
   | 'HOUSEKEEPING'
   | 'ACCOUNTANT'
   | 'MANAGER'
+  | 'HR'
   | 'SUPPORT_STAFF';
 
 export interface AuthUser {
@@ -700,6 +701,7 @@ const KNOWN_ROLES: UserRole[] = [
   'HOUSEKEEPING',
   'ACCOUNTANT',
   'MANAGER',
+  'HR',
   'SUPPORT_STAFF'
 ];
 

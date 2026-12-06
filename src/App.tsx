@@ -485,7 +485,7 @@ function App() {
                 path="/notifications"
                 element={
                   <ProtectedRoute
-                    allowedRoles={['BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF']}
+                    allowedRoles={['BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF', 'HR']}
                   >
                     <NotificationsPage />
                   </ProtectedRoute>
@@ -509,7 +509,7 @@ function App() {
               <Route
                 path="/staff/home"
                 element={
-                  <ProtectedRoute allowedRoles={['SUPPORT_STAFF', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT']}>
+                  <ProtectedRoute allowedRoles={['SUPPORT_STAFF', 'HR', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT']}>
                     <StaffHomePage />
                   </ProtectedRoute>
                 }
@@ -542,7 +542,7 @@ function App() {
               <Route
                 path="/settings/security"
                 element={
-                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF']}>
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF', 'HR']}>
                     <SecuritySettingsPage />
                   </ProtectedRoute>
                 }
@@ -552,7 +552,7 @@ function App() {
               <Route
                 path="/mfa/setup"
                 element={
-                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF']}>
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF', 'HR']}>
                     <MfaSetupPage />
                   </ProtectedRoute>
                 }
@@ -560,7 +560,7 @@ function App() {
               <Route
                 path="/mfa/verify"
                 element={
-                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF']}>
+                  <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT', 'SUPPORT_STAFF', 'HR']}>
                     <MfaVerifyPage />
                   </ProtectedRoute>
                 }
@@ -708,7 +708,8 @@ function App() {
                       'POS_STAFF',
                       'RECEPTIONIST',
                       'FRONT_OFFICE',
-                      'ACCOUNTANT'
+                      'ACCOUNTANT',
+                      'HR'
                     ]}
                   >
                     <ShiftDashboardPage />
@@ -1200,7 +1201,7 @@ function App() {
                       'POS_STAFF', 'HOUSEKEEPING', 'ACCOUNTANT',
                       // Their only screen: without this they could not reach
                       // the one portal their account exists for.
-                      'SUPPORT_STAFF'
+                      'SUPPORT_STAFF', 'HR'
                     ]}
                   >
                     <MyHrPortal />

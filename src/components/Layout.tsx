@@ -103,6 +103,7 @@ type NavRole =
   | 'HOUSEKEEPING'
   | 'ACCOUNTANT'
   | 'MANAGER'
+  | 'HR'
   | 'SUPPORT_STAFF';
 
 /** A navigable destination. */
@@ -288,9 +289,17 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
     ...managementGroups(false)
   ],
   /**
+   * HR: the HR dashboard, the Staff Hub (with the shift centre, where HR sees
+   * who is on shift), and the HR group built from its permissions below —
+   * staff accounts, payroll, rota, attendance and payments.
+   */
+  HR: [
+    { label: 'Dashboard', icon: DashboardIcon, path: '/business/hr' },
+    staffHub({ shift: true })
+  ],
+  /**
    * Non-operational staff (security, laundry, grounds) see their dashboard
-   * and Staff Hub only. An HR manager also holds SUPPORT_STAFF, and gets an
-   * HR group from its permissions below — nothing else.
+   * and Staff Hub only.
    */
   SUPPORT_STAFF: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/staff/home' },
@@ -580,6 +589,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     // The canonical alias for RECEPTIONIST; without it these accounts fell
     // through to the fallback and were shown the owner's menu.
     FRONT_OFFICE: 'RECEPTION',
+    HR: 'HR',
     SUPPORT_STAFF: 'SUPPORT_STAFF'
   };
 
@@ -674,7 +684,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const can = (code: string) => permissions.includes('*') || permissions.includes(code);
 
   const hrChildren = [
-    can('VIEW_STAFF') && { label: 'HR Dashboard', icon: UserIcon, path: '/business/hr' },
+    // HR's own Dashboard link is already the HR dashboard.
+    role !== 'HR' && can('VIEW_STAFF') && { label: 'HR Dashboard', icon: UserIcon, path: '/business/hr' },
+    can('MANAGE_LEAVE') && { label: 'Leave', icon: CalendarIcon, path: '/business/hr/leave' },
     can('VIEW_PAYROLL') && { label: 'Payroll', icon: ReceiptIcon, path: '/business/hr/payroll' },
     can('VIEW_ATTENDANCE') && { label: 'Staff Rota', icon: CalendarIcon, path: '/business/hr/rota' },
     can('APPROVE_ATTENDANCE') && { label: 'Attendance Approvals', icon: CalendarIcon, path: '/business/hr/attendance' },
