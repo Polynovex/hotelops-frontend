@@ -261,6 +261,7 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/super-admin/dashboard' },
     { label: 'Businesses', icon: BusinessIcon, path: '/super-admin/businesses' },
+    { label: 'Subscriptions', icon: CalendarIcon, path: '/super-admin/subscriptions' },
     { label: 'Demo Requests', icon: PeopleIcon, path: '/super-admin/demo-requests' },
     { label: 'Add-ons', icon: WorkspacePremium, path: '/super-admin/add-ons' },
     { label: 'Quotes & Invoices', icon: ReceiptIcon, path: '/super-admin/billing' },

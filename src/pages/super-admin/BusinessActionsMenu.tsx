@@ -17,6 +17,8 @@ import {
   Tooltip
 } from '@mui/material';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
+import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
+import { useNavigate } from 'react-router-dom';
 import MoreVertRounded from '@mui/icons-material/MoreVertRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import PauseCircleRounded from '@mui/icons-material/PauseCircleOutlineRounded';
@@ -27,6 +29,7 @@ import DeleteForeverRounded from '@mui/icons-material/DeleteForeverRounded';
 interface BusinessLike {
   id: string;
   name: string;
+  email?: string;
   status?: string;
 }
 
@@ -58,6 +61,7 @@ export function BusinessActionsMenu({
   onDelete,
   onPurge
 }: Props) {
+  const navigate = useNavigate();
   const [anchor, setAnchor] = useState<null | HTMLElement>(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -127,6 +131,10 @@ export function BusinessActionsMenu({
         <MenuItem onClick={run(onManageModules)}>
           <ListItemIcon><SettingsRounded fontSize="small" /></ListItemIcon>
           <ListItemText>Manage modules</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={run(() => navigate(`/super-admin/subscriptions?q=${encodeURIComponent(business.email || business.name || '')}`))}>
+          <ListItemIcon><EventRepeatRounded fontSize="small" /></ListItemIcon>
+          <ListItemText>Subscription</ListItemText>
         </MenuItem>
         {onEmail && (
           <MenuItem onClick={run(onEmail)}>

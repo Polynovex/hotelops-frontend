@@ -16,12 +16,18 @@ const EmailBusinessesDialog = ({
   open,
   onClose,
   businesses,
-  preselect
+  preselect,
+  preselectMany,
+  template
 }: {
   open: boolean;
   onClose: () => void;
   businesses: Business[];
   preselect?: Business | null;
+  /** Several businesses chosen up front (e.g. all expiring this fortnight). */
+  preselectMany?: Business[];
+  /** A starting subject and message, such as a renewal reminder. */
+  template?: { subject: string; message: string } | null;
 }) => {
   const [scope, setScope] = useState<'ALL' | 'SELECTED'>('ALL');
   const [picked, setPicked] = useState<Business[]>([]);
@@ -33,13 +39,14 @@ const EmailBusinessesDialog = ({
 
   useEffect(() => {
     if (!open) return;
-    setScope(preselect ? 'SELECTED' : 'ALL');
-    setPicked(preselect ? [preselect] : []);
-    setSubject('');
-    setMessage('');
+    const chosen = preselectMany?.length ? preselectMany : preselect ? [preselect] : [];
+    setScope(chosen.length ? 'SELECTED' : 'ALL');
+    setPicked(chosen);
+    setSubject(template?.subject ?? '');
+    setMessage(template?.message ?? '');
     setError('');
     setResult(null);
-  }, [open, preselect]);
+  }, [open, preselect, preselectMany, template]);
 
   const live = businesses.filter((b) => b.status !== 'DELETED');
   const label = (b: Business) => `${b.businessName || b.name} · ${b.email}`;
@@ -95,7 +102,7 @@ const EmailBusinessesDialog = ({
               />
             )}
             <TextField label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} fullWidth />
-            <TextField label="Message" value={message} onChange={(e) => setMessage(e.target.value)} fullWidth multiline minRows={6} helperText="Starts with “Dear <business name>,” and ends with “The HotelOpX team”." />
+            <TextField label="Message" value={message} onChange={(e) => setMessage(e.target.value)} fullWidth multiline minRows={6} helperText="Starts with “Dear <business name>,” and ends with “The HotelOpX team”. Filled in for each business: {business} {plan} {cycle} {amount} {expiry_date} {days_left}" />
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         )}
