@@ -27,6 +27,7 @@ import LiveLogsPage from './pages/super-admin/LiveLogs';
 import PosOrdersPage from './pages/business/pos/PosOrdersPage';
 import KdsPage from './pages/business/pos/KdsPage';
 import PlansPage from './pages/super-admin/PlansPage';
+import SubscriptionsPage from './pages/super-admin/SubscriptionsPage';
 import SystemHealthPage from './pages/super-admin/SystemHealthPage';
 import ChartOfAccountsPage from './pages/business/accounting/ChartOfAccountsPage';
 import JournalsPage from './pages/business/accounting/JournalsPage';
@@ -490,6 +491,7 @@ function App() {
                 }
               />
               <Route path="/super-admin/settings" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><PlatformSettingsPage /></ProtectedRoute>} />
+              <Route path="/super-admin/subscriptions" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SubscriptionsPage /></ProtectedRoute>} />
               <Route path="/super-admin/billing" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><BillingListPage /></ProtectedRoute>} />
               <Route path="/super-admin/billing/:id" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><BillingDocumentPage /></ProtectedRoute>} />
               <Route

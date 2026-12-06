@@ -26,11 +26,13 @@ import {
   Typography
 } from '@mui/material';
 import BeachAccessIcon from '@mui/icons-material/BeachAccess';
+import LeaveTypesPanel from '../../../components/hr/LeaveTypesPanel';
 import { useAuthStore } from '../../../store/authStore';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import {
   hrService,
   LEAVE_STATUS_COLOR,
+  leaveTypeName,
   type LeaveRequestRecord,
   type LeaveStatus
 } from '../../../services/hr.service';
@@ -150,6 +152,8 @@ const LeavePage = () => {
         </Alert>
       )}
 
+      <LeaveTypesPanel onChanged={setToast} />
+
       <TextField
         select
         size="small"
@@ -210,7 +214,7 @@ const LeavePage = () => {
                       {request.staff ? `${request.staff.firstName} ${request.staff.lastName}` : '—'}
                     </Typography>
                   </TableCell>
-                  <TableCell>{request.type}</TableCell>
+                  <TableCell>{leaveTypeName(request)}</TableCell>
                   <TableCell>
                     <Typography variant="caption">
                       {new Date(request.startDate).toLocaleDateString()} –{' '}

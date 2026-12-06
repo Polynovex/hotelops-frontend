@@ -145,13 +145,18 @@ const flatPaths = (items: NavItem[]) => items.flatMap((item) => (isGroup(item) ?
  * the server). HR managers sit on SUPPORT_STAFF and get their HR group from
  * their permissions (see hrChildren below).
  */
-const staffHub = (options: { shift?: boolean; tasks?: string } = {}): NavGroup => ({
+/**
+ * `profile: false` leaves out My Profile (the employee self-service page): the
+ * owner is not on the staff roster, so it would only say "No staff record
+ * linked". Their account details are under the avatar menu.
+ */
+const staffHub = (options: { shift?: boolean; tasks?: string; profile?: boolean } = {}): NavGroup => ({
   label: 'Staff Hub',
   icon: PersonOutlineRounded,
   children: [
     ...(options.shift ? [{ label: 'Shift', icon: HistoryIcon, path: '/shift' }] : []),
     ...(options.tasks ? [{ label: 'My Tasks', icon: AssessmentIcon, path: options.tasks, module: 'pms' as const }] : []),
-    { label: 'My Profile', icon: UserIcon, path: '/my-hr' },
+    ...(options.profile === false ? [] : [{ label: 'My Profile', icon: UserIcon, path: '/my-hr' }]),
     { label: 'Notifications', icon: AuditIcon, path: '/notifications' }
   ]
 });
@@ -256,6 +261,7 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/super-admin/dashboard' },
     { label: 'Businesses', icon: BusinessIcon, path: '/super-admin/businesses' },
+    { label: 'Subscriptions', icon: CalendarIcon, path: '/super-admin/subscriptions' },
     { label: 'Demo Requests', icon: PeopleIcon, path: '/super-admin/demo-requests' },
     { label: 'Add-ons', icon: WorkspacePremium, path: '/super-admin/add-ons' },
     { label: 'Quotes & Invoices', icon: ReceiptIcon, path: '/super-admin/billing' },
@@ -272,7 +278,7 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   ],
   BUSINESS_ADMIN: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/business/dashboard' },
-    staffHub({ shift: true }),
+    staffHub({ shift: true, profile: false }),
     ...managementGroups(true)
   ],
   /** The GM sees what the owner sees, without billing and the subscription. */

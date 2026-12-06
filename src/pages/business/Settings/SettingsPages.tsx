@@ -74,6 +74,10 @@ export const BusinessProfileSettingsPage = () => {
 
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
+  /** The business email on the server: sign-in, notifications and all mail. */
+  const [serverEmail, setServerEmail] = useState('');
+  const [emailChange, setEmailChange] = useState<string | null>(null);
+  const isOwnerHere = String(useAuthStore((state) => state.user?.role) || '').toUpperCase() === 'BUSINESS_ADMIN';
   const [phone, setPhone] = useState(profile.phone || '');
   const [address, setAddress] = useState(profile.address || '');
   const [timezone, setTimezone] = useState(profile.timezone);
@@ -101,6 +105,10 @@ export const BusinessProfileSettingsPage = () => {
         setAccentColor(data.colors?.accent ?? '');
         // Saved on the server now; the browser copy was only a stand-in.
         if (data.businessName || data.name) setName(data.businessName || data.name);
+        if (data.email) {
+          setServerEmail(data.email);
+          setEmail(data.email);
+        }
         if (data.phone != null) setPhone(data.phone);
         if (data.address != null) setAddress(data.address);
         if (data.timezone) setTimezone(data.timezone);
@@ -156,6 +164,14 @@ export const BusinessProfileSettingsPage = () => {
       setRemoveLogo(false);
       // Applies the new theme straight away, like picking a browser colour.
       setUser({ hotelName: data.businessName || data.name, logoUrl: data.logoUrl ?? null, brandColors: data.colors ?? null });
+      // A new business email moves the owner's login too, so it is confirmed
+      // with their password (see the dialog below).
+      const nextEmail = email.trim().toLowerCase();
+      if (serverEmail && nextEmail && nextEmail !== serverEmail.toLowerCase()) {
+        if (isOwnerHere) setEmailChange(nextEmail);
+        else setSaveError('Only the business owner can change the business email.');
+        return;
+      }
       setSaveSuccess(true);
     } catch (err: any) {
       setSaveError(getApiErrorMessage(err, 'Failed to save'));
@@ -174,6 +190,28 @@ export const BusinessProfileSettingsPage = () => {
         </Typography>
 
         <Paper sx={{ p: 3 }}>
+          <PasswordConfirmDialog
+            open={Boolean(emailChange)}
+            title="Change the business email?"
+            confirmLabel="Change email"
+            confirmColor="primary"
+            onClose={() => setEmailChange(null)}
+            onConfirm={async (password) => {
+              if (!emailChange) return;
+              await apiClient.put('/settings/business-email', { email: emailChange, password });
+              setServerEmail(emailChange);
+              setEmail(emailChange);
+              setUser({ email: emailChange });
+              setEmailChange(null);
+              setSaveSuccess(true);
+            }}
+          >
+            <Typography variant="body2">
+              <strong>{emailChange}</strong> becomes the business email and your sign-in email. All notifications and
+              mail from HotelOpX go there from now on, and HotelOpX's records are updated. {serverEmail} is told about the change.
+            </Typography>
+          </PasswordConfirmDialog>
+
           <Box component="form" onSubmit={save}>
             <Stack spacing={2.5}>
               {saveError && <Alert severity="error" onClose={() => setSaveError(null)}>{saveError}</Alert>}
@@ -263,7 +301,14 @@ export const BusinessProfileSettingsPage = () => {
               </Box>
 
               <TextField label="Business Name" value={name} onChange={(e) => setName(e.target.value)} required />
-              <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <TextField
+                label="Email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                helperText="The business email and the owner's sign-in. Notifications and all mail from HotelOpX go here."
+              />
               <TextField label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
               <TextField label="Address" value={address} onChange={(e) => setAddress(e.target.value)} multiline minRows={2} />
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>

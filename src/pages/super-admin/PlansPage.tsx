@@ -25,6 +25,7 @@ import LogoLoader from '../../components/LogoLoader';
 import DataTable from '../../components/common/DataTable';
 import { PlanPayload, PlanSummary, superAdminService } from '../../services/api';
 import RowActionsMenu from '../../components/common/RowActionsMenu';
+import FreeTrialCard from '../../components/super-admin/FreeTrialCard';
 
 const blankPlan: PlanPayload = {
   code: '',
@@ -226,6 +227,8 @@ const PlansPage = () => {
 
         {(loading || saving) && <LogoLoader inline minHeight={160} label={saving ? 'Saving plan' : 'Loading plans'} />}
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+        <FreeTrialCard />
 
         <Grid container spacing={2} sx={{ mb: 2 }}>
           <Grid item xs={12} md={4}>
