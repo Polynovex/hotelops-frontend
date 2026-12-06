@@ -24,9 +24,10 @@ const LANDING_BY_ROLE: Record<UserRole, string> = {
   FRONT_OFFICE: '/reception/dashboard',
   POS_STAFF: '/pos/dashboard',
   HOUSEKEEPING: '/housekeeping/dashboard',
+  // HR lands on the HR dashboard: staff, attendance, leave and payroll.
+  HR: '/business/hr',
   // No operational access: the HR self-service portal is what this account is
-  // for. An HR Manager shares this role but reaches the HR module through
-  // permissions, and lands there from the navigation.
+  // for.
   SUPPORT_STAFF: '/my-hr'
 };
 

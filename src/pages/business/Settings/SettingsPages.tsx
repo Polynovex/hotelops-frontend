@@ -805,6 +805,7 @@ export const UsersSettingsPage = () => {
                     <MenuItem key="MANAGER_HOUSEKEEPING" value="MANAGER_HOUSEKEEPING">Manager — Housekeeping</MenuItem>,
                     <MenuItem key="MANAGER_ACCOUNTING" value="MANAGER_ACCOUNTING">Manager — Accounting</MenuItem>
                   ]}
+                  <MenuItem value="HR">HR (staff, attendance, leave and payroll)</MenuItem>
                   <MenuItem value="SUPPORT_STAFF">Support staff (HR self-service)</MenuItem>
                   <MenuItem value="ACCOUNTANT">Accountant</MenuItem>
                 </TextField>

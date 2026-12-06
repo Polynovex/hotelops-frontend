@@ -783,7 +783,9 @@ const ShiftDashboard: React.FC = () => {
    * Mirrors the server's shiftAdminRoles: who may read *everyone's* shifts.
    */
   const isAdmin =
-    user?.role === 'BUSINESS_ADMIN' || user?.role === 'MANAGER' || user?.role === 'SUPER_ADMIN';
+    user?.role === 'BUSINESS_ADMIN' || user?.role === 'MANAGER' || user?.role === 'SUPER_ADMIN' ||
+    // HR sees who is on shift and can close a shift (HR_ACCESS on the server).
+    user?.role === 'HR';
 
   /**
    * Mirrors the server's shiftStaffRoles: who runs a till.
@@ -840,7 +842,7 @@ const ShiftDashboard: React.FC = () => {
         ) : (
           <Alert severity="info">
             Your role does not run till shifts, and shift oversight is limited to
-            owners and managers.
+            owners, managers and HR.
           </Alert>
         )}
       </Container>
