@@ -1,6 +1,8 @@
 import Layout from '../../../components/Layout';
 import ShiftOvertimeCard from '../../../components/hr/ShiftOvertimeCard';
 import { useCallback, useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuthStore } from '../../../store/authStore';
 import {
   Alert,
   Box,
@@ -37,9 +39,9 @@ import {
   LEAVE_STATUS_COLOR,
   myHrService,
   PAYROLL_STATUS_COLOR,
-  type LeaveType,
   type MyAttendance,
   type MyLeave,
+  leaveTypeName,
   type MyStaffProfile,
   type PayrollRecord,
   type AttendanceRecord
@@ -47,7 +49,6 @@ import {
 import { useClockAction } from '../../../components/hr/useClockAction';
 import { EmptyState, MetricCard, PageHeader, SectionHeader } from '../../../components/premium';
 
-const LEAVE_TYPES: LeaveType[] = ['ANNUAL', 'SICK', 'PERSONAL', 'MATERNITY', 'OTHER'];
 
 /**
  * Employee self-service portal.
@@ -65,11 +66,12 @@ const MyHrPortal = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notLinked, setNotLinked] = useState(false);
+  const isOwner = useAuthStore((state) => state.user?.role) === 'BUSINESS_ADMIN';
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
 
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const [form, setForm] = useState({ type: 'ANNUAL' as LeaveType, startDate: '', endDate: '', reason: '' });
+  const [form, setForm] = useState({ leaveTypeId: '', startDate: '', endDate: '', reason: '' });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,7 +158,22 @@ const MyHrPortal = () => {
     }
   };
 
+  // Leave types the person can ask for, with what is left of each this year.
+  const balances = (leave?.balances ?? []).filter((b) => b.isActive);
+  const leftOf = (b: { remaining: number; pending: number }) => Math.max(b.remaining - b.pending, 0);
+  const chosen = balances.find((b) => b.leaveTypeId === form.leaveTypeId);
+  const askedDays =
+    form.startDate && form.endDate && form.endDate >= form.startDate
+      ? Math.floor((Date.parse(form.endDate) - Date.parse(form.startDate)) / 86_400_000) + 1
+      : 0;
+  const tooMany = Boolean(chosen && askedDays > leftOf(chosen));
+  const annual = (leave?.balances ?? []).find((b) => b.baseType === 'ANNUAL') ?? balances[0];
+
   const submitLeave = async () => {
+    if (!form.leaveTypeId) {
+      setError('Choose a leave type');
+      return;
+    }
     if (!form.startDate || !form.endDate) {
       setError('Please choose both dates');
       return;
@@ -165,18 +182,18 @@ const MyHrPortal = () => {
     setBusy(true);
     try {
       await myHrService.requestLeave({
-        type: form.type,
+        leaveTypeId: form.leaveTypeId,
         startDate: form.startDate,
         endDate: form.endDate,
         reason: form.reason.trim() || undefined
       });
       setToast('Leave request submitted for approval');
       setLeaveOpen(false);
-      setForm({ type: 'ANNUAL', startDate: '', endDate: '', reason: '' });
+      setForm({ leaveTypeId: '', startDate: '', endDate: '', reason: '' });
       await load();
     } catch (err: unknown) {
-      const response = (err as { response?: { data?: { error?: string; issues?: Array<{ message: string }> } } }).response;
-      setError(response?.data?.issues?.[0]?.message || response?.data?.error || 'Could not submit request');
+      const response = (err as { response?: { data?: { error?: string; message?: string; issues?: Array<{ message: string }> } } }).response;
+      setError(response?.data?.message || response?.data?.issues?.[0]?.message || response?.data?.error || 'Could not submit request');
     } finally {
       setBusy(false);
     }
@@ -221,6 +238,9 @@ const MyHrPortal = () => {
       </Container>
     );
   }
+
+  // The owner is not on the staff roster: their home is the dashboard.
+  if (notLinked && isOwner) return <Navigate to="/business/dashboard" replace />;
 
   if (notLinked) {
     return (
@@ -291,9 +311,9 @@ const MyHrPortal = () => {
         </Grid>
         <Grid item xs={12} sm={6} lg={3}>
           <MetricCard
-            label="Leave remaining"
-            value={leave?.balance.remaining ?? 0}
-            detail={`of ${leave?.balance.entitled ?? 0} days`}
+            label={annual ? `${annual.name} left` : 'Leave remaining'}
+            value={annual ? annual.remaining : leave?.balance.remaining ?? 0}
+            detail={annual ? `of ${annual.daysPerYear} days this year` : `of ${leave?.balance.entitled ?? 0} days`}
             variant="navy"
           />
         </Grid>
@@ -311,6 +331,19 @@ const MyHrPortal = () => {
                 </Button>
               }
             />
+            {(leave?.balances?.length ?? 0) > 0 && (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' }, gap: 1, mb: 2 }}>
+                {leave!.balances!.map((b) => (
+                  <Box key={b.leaveTypeId} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.5, px: 1.5, py: 1 }}>
+                    <Typography variant="caption" color="text.secondary" noWrap display="block">{b.name}</Typography>
+                    <Typography variant="body2" fontWeight={700}>
+                      {b.remaining} of {b.daysPerYear} days left
+                    </Typography>
+                    {b.pending > 0 && <Typography variant="caption" color="text.secondary">{b.pending} pending</Typography>}
+                  </Box>
+                ))}
+              </Box>
+            )}
             {(leave?.requests.length ?? 0) === 0 ? (
               <EmptyState title="No leave requests" description="Your requests and their status will appear here." />
             ) : (
@@ -325,7 +358,7 @@ const MyHrPortal = () => {
                   >
                     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                       <Typography variant="body2" fontWeight={600}>
-                        {request.type} · {request.totalDays} day{request.totalDays === 1 ? '' : 's'}
+                        {leaveTypeName(request)} · {request.totalDays} day{request.totalDays === 1 ? '' : 's'}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {new Date(request.startDate).toLocaleDateString()} –{' '}
@@ -449,21 +482,21 @@ const MyHrPortal = () => {
         <DialogTitle>Request leave</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            You have <strong>{leave?.balance.remaining ?? 0} days</strong> remaining. Your manager
-            will review this request.
+            Each leave type has its own days for the year. Your manager will review this request.
           </Typography>
           <Divider sx={{ mb: 2 }} />
           <Stack spacing={2.5}>
             <TextField
               select
               label="Leave type"
-              value={form.type}
-              onChange={(event) => setForm((f) => ({ ...f, type: event.target.value as LeaveType }))}
+              value={form.leaveTypeId}
+              onChange={(event) => setForm((f) => ({ ...f, leaveTypeId: event.target.value }))}
+              helperText={chosen ? `${leftOf(chosen)} day${leftOf(chosen) === 1 ? '' : 's'} available${chosen.pending ? ` (${chosen.pending} awaiting approval)` : ''}` : ' '}
               fullWidth
             >
-              {LEAVE_TYPES.map((type) => (
-                <MenuItem key={type} value={type}>
-                  {type}
+              {balances.map((b) => (
+                <MenuItem key={b.leaveTypeId} value={b.leaveTypeId} disabled={leftOf(b) <= 0}>
+                  {b.name} · {leftOf(b)} of {b.daysPerYear} days left
                 </MenuItem>
               ))}
             </TextField>
@@ -493,11 +526,16 @@ const MyHrPortal = () => {
               multiline
               minRows={2}
             />
+            {tooMany && chosen && (
+              <Alert severity="warning">
+                This is {askedDays} days, but you have {leftOf(chosen)} day{leftOf(chosen) === 1 ? '' : 's'} of {chosen.name.toLowerCase()} available.
+              </Alert>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setLeaveOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={() => void submitLeave()} disabled={busy}>
+          <Button variant="contained" onClick={() => void submitLeave()} disabled={busy || !form.leaveTypeId || tooMany}>
             {busy ? 'Submitting…' : 'Submit request'}
           </Button>
         </DialogActions>

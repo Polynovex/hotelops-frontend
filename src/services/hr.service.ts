@@ -160,8 +160,37 @@ export interface LeaveRequestRecord {
   requestedEndDate?: string | null;
   requestedDays?: number | null;
   balanceOverrideReason?: string | null;
+  /** The hotel's leave type; absent on requests from before leave types. */
+  leaveTypeId?: string | null;
+  leaveType?: { id: string; name: string } | null;
   staff?: { id: string; firstName: string; lastName: string; staffNumber: string | null };
 }
+
+/** A kind of leave the hotel gives and its yearly days. */
+export interface LeaveTypeConfig {
+  id: string;
+  name: string;
+  baseType: LeaveType;
+  daysPerYear: number;
+  isPaid: boolean;
+  isActive: boolean;
+}
+
+/** One staff member's days of one leave type this year. */
+export interface LeaveTypeBalance {
+  leaveTypeId: string;
+  name: string;
+  baseType: LeaveType;
+  isPaid: boolean;
+  isActive: boolean;
+  daysPerYear: number;
+  used: number;
+  pending: number;
+  remaining: number;
+}
+
+export const leaveTypeName = (request: Pick<LeaveRequestRecord, 'type' | 'leaveType'>) =>
+  request.leaveType?.name ?? `${request.type.charAt(0)}${request.type.slice(1).toLowerCase()} leave`;
 
 export interface PayrollRecord {
   id: string;
@@ -416,6 +445,21 @@ export const hrService = {
     return data as LeaveRequestRecord;
   },
 
+  async listLeaveTypes() {
+    const { data } = await api.get('/hr/leave-types');
+    return data as LeaveTypeConfig[];
+  },
+
+  async createLeaveType(payload: { name: string; daysPerYear: number; isPaid?: boolean }) {
+    const { data } = await api.post('/hr/leave-types', payload);
+    return data as LeaveTypeConfig;
+  },
+
+  async updateLeaveType(id: string, payload: Partial<Pick<LeaveTypeConfig, 'name' | 'daysPerYear' | 'isPaid' | 'isActive'>>) {
+    const { data } = await api.put(`/hr/leave-types/${id}`, payload);
+    return data as LeaveTypeConfig;
+  },
+
   async rejectLeave(id: string, notes?: string) {
     const { data } = await api.put(`/hr/leave/${id}/reject`, { notes });
     return data as LeaveRequestRecord;
@@ -513,6 +557,7 @@ export interface MyAttendance {
 export interface MyLeave {
   requests: LeaveRequestRecord[];
   balance: { entitled: number; used: number; remaining: number; annual: number; sick: number };
+  balances?: LeaveTypeBalance[];
 }
 
 export const myHrService = {
@@ -528,7 +573,7 @@ export const myHrService = {
     const { data } = await api.get('/hr/me/leave');
     return data as MyLeave;
   },
-  async requestLeave(payload: { type: LeaveType; startDate: string; endDate: string; reason?: string }) {
+  async requestLeave(payload: { leaveTypeId: string; startDate: string; endDate: string; reason?: string }) {
     const { data } = await api.post('/hr/me/leave', payload);
     return data as LeaveRequestRecord;
   },
