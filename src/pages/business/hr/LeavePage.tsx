@@ -122,8 +122,11 @@ const LeavePage = () => {
       }
       await load();
     } catch (err: unknown) {
-      const response = (err as { response?: { data?: { error?: string } } }).response;
-      setError(response?.data?.error || 'Failed to update leave request');
+      const response = (err as { response?: { data?: { error?: string; message?: string } } }).response;
+      const message = response?.data?.message || response?.data?.error || 'Failed to update leave request';
+      // A rejection happens in a dialog that would hide the page-level alert.
+      if (approve) setError(message);
+      else setDialogError(message);
     } finally {
       setBusyId(null);
     }
@@ -254,6 +257,7 @@ const LeavePage = () => {
                           disabled={busyId === request.id}
                           onClick={() => {
                             setRejectNote('');
+                            setDialogError('');
                             setRejecting(request);
                           }}
                         >
@@ -318,6 +322,7 @@ const LeavePage = () => {
                 {rejecting.staff ? `${rejecting.staff.firstName} ${rejecting.staff.lastName}` : 'The staff member'} asked for{' '}
                 {new Date(rejecting.requestedStartDate ?? rejecting.startDate).toLocaleDateString()} – {new Date(rejecting.requestedEndDate ?? rejecting.endDate).toLocaleDateString()}. They will get a notification and an email, with your note.
               </Typography>
+              {dialogError && <Alert severity="error">{dialogError}</Alert>}
               <TextField label="Note to the staff member (optional)" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} fullWidth multiline minRows={2} />
             </Stack>
           )}

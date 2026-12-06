@@ -71,6 +71,8 @@ const MyHrPortal = () => {
   const [busy, setBusy] = useState(false);
 
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // Shown inside the request form: the page-level alert sits behind the dialog.
+  const [leaveError, setLeaveError] = useState('');
   const [form, setForm] = useState({ leaveTypeId: '', startDate: '', endDate: '', reason: '' });
 
   const load = useCallback(async () => {
@@ -148,6 +150,7 @@ const MyHrPortal = () => {
   }, [form.leaveTypeId]);
 
   const openLeaveForm = () => {
+    setLeaveError('');
     setLeaveOpen(true);
     void refreshLeave();
   };
@@ -200,15 +203,16 @@ const MyHrPortal = () => {
 
   const submitLeave = async () => {
     if (!form.leaveTypeId) {
-      setError('Choose a leave type');
+      setLeaveError('Choose a leave type');
       return;
     }
     if (!form.startDate || !form.endDate) {
-      setError('Please choose both dates');
+      setLeaveError('Please choose both dates');
       return;
     }
 
     setBusy(true);
+    setLeaveError('');
     try {
       await myHrService.requestLeave({
         leaveTypeId: form.leaveTypeId,
@@ -222,7 +226,7 @@ const MyHrPortal = () => {
       await load();
     } catch (err: unknown) {
       const response = (err as { response?: { data?: { error?: string; message?: string; issues?: Array<{ message: string }> } } }).response;
-      setError(response?.data?.message || response?.data?.issues?.[0]?.message || response?.data?.error || 'Could not submit request');
+      setLeaveError(response?.data?.message || response?.data?.issues?.[0]?.message || response?.data?.error || 'Could not submit request');
     } finally {
       setBusy(false);
     }
@@ -555,6 +559,11 @@ const MyHrPortal = () => {
               multiline
               minRows={2}
             />
+            {leaveError && (
+              <Alert severity="error" onClose={() => setLeaveError('')}>
+                {leaveError}
+              </Alert>
+            )}
             {tooMany && chosen && (
               <Alert severity="warning">
                 This is {askedDays} days, but you have {leftOf(chosen)} day{leftOf(chosen) === 1 ? '' : 's'} of {chosen.name.toLowerCase()} available.
