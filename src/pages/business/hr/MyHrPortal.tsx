@@ -131,6 +131,35 @@ const MyHrPortal = () => {
     void load();
   }, [load]);
 
+  /**
+   * Leave types belong to the business's leave settings and can change while
+   * this page is open. Fetch them again whenever the request form opens and
+   * when the person comes back to the tab, so the list matches the settings.
+   */
+  const refreshLeave = useCallback(async () => {
+    try {
+      const fresh = await myHrService.getLeave();
+      setLeave(fresh);
+      const stillOffered = (fresh.balances ?? []).some((b) => b.isActive && b.leaveTypeId === form.leaveTypeId);
+      if (!stillOffered) setForm((f) => (f.leaveTypeId ? { ...f, leaveTypeId: '' } : f));
+    } catch {
+      /* keep what is on screen */
+    }
+  }, [form.leaveTypeId]);
+
+  const openLeaveForm = () => {
+    setLeaveOpen(true);
+    void refreshLeave();
+  };
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshLeave();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [refreshLeave]);
+
   // Clocking, including the late-reason and overtime prompts, is shared with
   // the HR attendance screen so both follow the same approval rules.
   const { clock, busy: clocking, dialog: clockDialog } = useClockAction({
@@ -326,7 +355,7 @@ const MyHrPortal = () => {
               title="My leave"
               count={leave?.requests.length ?? 0}
               action={
-                <Button size="small" startIcon={<AddIcon />} onClick={() => setLeaveOpen(true)}>
+                <Button size="small" startIcon={<AddIcon />} onClick={openLeaveForm}>
                   Request leave
                 </Button>
               }

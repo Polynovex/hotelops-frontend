@@ -111,6 +111,7 @@ import BusinessProfileSettingsPage from './pages/business/Settings/BusinessProfi
 import UsersSettingsPage from './pages/business/Settings/Users';
 import TaxSettingsPage from './pages/business/Settings/TaxSettings';
 import SessionPolicyPage from './pages/business/Settings/SessionPolicy';
+import LeaveSettingsPage from './pages/business/Settings/LeaveSettingsPage';
 import PaymentGatewaysSettingsPage from './pages/business/Settings/PaymentGateways';
 import BackupRestoreSettingsPage from './pages/business/Settings/BackupRestore';
 import BusinessAuditTrailPage from './pages/business/AuditTrail';
@@ -1696,6 +1697,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']}>
                     <SessionPolicyPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/business/settings/leave"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']}>
+                    <LeaveSettingsPage />
                   </ProtectedRoute>
                 }
               />
