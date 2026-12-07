@@ -46,6 +46,7 @@ import {
   type StaffMember,
   type StaffStatus,
   defaultAccessLevelFor,
+  loginRoleLabel,
   NON_OPERATIONAL_DEPARTMENTS,
   type StaffAccessLevel
 } from '../../../services/hr.service';
@@ -609,6 +610,9 @@ const StaffManagement = () => {
                     sx={{ py: 0.5 }}
                   >
                     {ACCESS_HELP[(form.accessLevel as StaffAccessLevel) || 'NONE']}
+                    {loginRoleLabel(form.department, form.accessLevel) && (
+                      <strong> Signs in as: {loginRoleLabel(form.department, form.accessLevel)}.</strong>
+                    )}
                     {form.accessLevel !== 'NONE' && !form.email && (
                       <strong> An email address is required to create a login.</strong>
                     )}
@@ -714,6 +718,7 @@ const StaffManagement = () => {
 
             <Alert severity={accessLevel === 'OPERATIONAL' ? 'warning' : 'info'}>
               {ACCESS_HELP[accessLevel]}
+              <strong> Signs in as: {loginRoleLabel(pendingAccess?.department, accessLevel)}.</strong>
             </Alert>
 
             {pendingAccess?.department

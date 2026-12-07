@@ -107,6 +107,31 @@ export const defaultAccessLevelFor = (department?: string | null): StaffAccessLe
   return NON_OPERATIONAL_DEPARTMENTS.includes(department) ? 'SELF_SERVICE' : 'OPERATIONAL';
 };
 
+/**
+ * The login a department's staff get with full access. Mirrors the server's
+ * OPERATIONAL_ROLE_BY_DEPARTMENT, so the form can say what will be created.
+ */
+const ROLE_BY_DEPARTMENT: Record<string, string> = {
+  FRONT_DESK: 'Receptionist',
+  CONCIERGE: 'Receptionist',
+  HOUSEKEEPING: 'Housekeeping',
+  FOOD_BEVERAGE: 'POS staff',
+  KITCHEN: 'POS staff',
+  POS: 'POS staff',
+  SPA_WELLNESS: 'POS staff',
+  EVENTS: 'POS staff',
+  FINANCE: 'Accountant',
+  INVENTORY: 'Accountant',
+  MANAGEMENT: 'Manager',
+  HR: 'HR'
+};
+
+export const loginRoleLabel = (department: string | null | undefined, accessLevel: StaffAccessLevel | string | undefined) => {
+  if (!accessLevel || accessLevel === 'NONE') return null;
+  if (accessLevel === 'SELF_SERVICE') return 'Self-service only';
+  return (department && ROLE_BY_DEPARTMENT[department]) || 'Self-service only';
+};
+
 export interface StaffAccount {
   userId: string;
   email: string;
