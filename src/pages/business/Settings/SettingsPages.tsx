@@ -375,6 +375,37 @@ const userActionError = (err: unknown, fallback: string) =>
   ?? (err as { response?: { data?: { error?: string } } }).response?.data?.error
   ?? (err instanceof Error ? err.message : fallback);
 
+/** Login roles offered on the Staff page, in one place for create and change. */
+const roleMenuItems = (isOwner: boolean) => [
+  <MenuItem key="RECEPTION" value="RECEPTION">Receptionist</MenuItem>,
+  <MenuItem key="POS_STAFF" value="POS_STAFF">POS staff</MenuItem>,
+  <MenuItem key="HOUSEKEEPING" value="HOUSEKEEPING">Housekeeping</MenuItem>,
+  <MenuItem key="ACCOUNTANT" value="ACCOUNTANT">Accountant</MenuItem>,
+  <MenuItem key="HR" value="HR">HR — staff, attendance, leave and payroll</MenuItem>,
+  ...(isOwner
+    ? [
+        <MenuItem key="MANAGER" value="MANAGER">Manager</MenuItem>,
+        <MenuItem key="MANAGER_RECEPTION" value="MANAGER_RECEPTION">Manager — Reception</MenuItem>,
+        <MenuItem key="MANAGER_POS" value="MANAGER_POS">Manager — POS</MenuItem>,
+        <MenuItem key="MANAGER_HOUSEKEEPING" value="MANAGER_HOUSEKEEPING">Manager — Housekeeping</MenuItem>,
+        <MenuItem key="MANAGER_ACCOUNTING" value="MANAGER_ACCOUNTING">Manager — Accounting</MenuItem>
+      ]
+    : []),
+  <MenuItem key="SUPPORT_STAFF" value="SUPPORT_STAFF">Self-service only (payslips, leave, attendance)</MenuItem>
+];
+
+/** A role as people read it: "HR", "Front office", "Self-service only". */
+const roleText = (role: string) => {
+  const map: Record<string, string> = {
+    HR: 'HR',
+    RECEPTION: 'Receptionist',
+    RECEPTIONIST: 'Receptionist',
+    SUPPORT_STAFF: 'Self-service only',
+    BUSINESS_ADMIN: 'Owner'
+  };
+  return map[role] ?? role.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+};
+
 export const UsersSettingsPage = () => {
   const { enqueueSnackbar } = useSnackbar();
   /**
@@ -387,6 +418,11 @@ export const UsersSettingsPage = () => {
   const [pendingRemove, setPendingRemove] = useState<SettingUserRecord | null>(null);
   const [pendingEmail, setPendingEmail] = useState<SettingUserRecord | null>(null);
   const [newEmail, setNewEmail] = useState('');
+  // Changing an existing account's role (e.g. a self-service account to HR).
+  const [pendingRole, setPendingRole] = useState<SettingUserRecord | null>(null);
+  const [nextRole, setNextRole] = useState('');
+  const [roleBusy, setRoleBusy] = useState(false);
+  const [roleError, setRoleError] = useState('');
   const theme = useTheme();
   const [rows, setRows] = useState<SettingUserRecord[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
@@ -475,6 +511,22 @@ export const UsersSettingsPage = () => {
       enqueueSnackbar(userActionError(err, 'Could not change this user\'s status'), {
         variant: 'error'
       });
+    }
+  };
+
+  const saveRole = async () => {
+    if (!pendingRole || !nextRole) return;
+    setRoleBusy(true);
+    setRoleError('');
+    try {
+      await apiClient.put(`/users/${pendingRole.id}`, { role: nextRole });
+      enqueueSnackbar(`${pendingRole.name} is now ${roleText(nextRole)}. They get the new access the next time they sign in.`, { variant: 'success' });
+      setPendingRole(null);
+      await reload();
+    } catch (err) {
+      setRoleError(getApiErrorMessage(err, 'Could not change the role'));
+    } finally {
+      setRoleBusy(false);
     }
   };
 
@@ -622,7 +674,7 @@ export const UsersSettingsPage = () => {
               key: 'role',
               label: 'Role',
               minWidth: 150,
-              render: (row) => <Chip size="small" label={row.role.replace(/_/g, ' ')} variant="outlined" />
+              render: (row) => <Chip size="small" label={roleText(row.role)} variant="outlined" />
             },
             {
               key: 'userCode',
@@ -683,6 +735,18 @@ export const UsersSettingsPage = () => {
                       destructive: Boolean(row.userCode),
                       onClick: () => rotateCode(row)
                     },
+                    ...(row.role !== 'BUSINESS_ADMIN' && row.role !== 'SUPER_ADMIN' && (isOwner || row.role !== 'MANAGER')
+                      ? [{
+                          key: 'role',
+                          label: 'Change role',
+                          icon: <BadgeRounded fontSize="small" />,
+                          onClick: () => {
+                            setRoleError('');
+                            setNextRole(row.role === 'RECEPTIONIST' ? 'RECEPTION' : row.role);
+                            setPendingRole(row);
+                          }
+                        }]
+                      : []),
                     {
                       key: 'email',
                       label: 'Change email',
@@ -721,6 +785,25 @@ export const UsersSettingsPage = () => {
         {/* Replaces window.confirm — a browser dialog cannot be styled, is not
             accessible to the app's theme, and is blocked outright in some
             embedded webviews, which made the action appear to do nothing. */}
+        <Dialog open={Boolean(pendingRole)} onClose={() => !roleBusy && setPendingRole(null)} fullWidth maxWidth="xs">
+          <DialogTitle>Change role</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {pendingRole?.name} is {pendingRole ? roleText(pendingRole.role) : ''}. Their permissions change to the new role's, and their staff record follows.
+            </Typography>
+            {roleError && <Alert severity="error" sx={{ mb: 2 }}>{roleError}</Alert>}
+            <TextField select fullWidth label="New role" value={nextRole} onChange={(e) => setNextRole(e.target.value)}>
+              {roleMenuItems(isOwner)}
+            </TextField>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setPendingRole(null)} disabled={roleBusy}>Cancel</Button>
+            <Button variant="contained" onClick={() => void saveRole()} disabled={roleBusy || !nextRole || nextRole === pendingRole?.role}>
+              {roleBusy ? 'Saving…' : 'Change role'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
         <PasswordConfirmDialog
           open={Boolean(pendingRemove)}
           title={`Remove ${pendingRemove?.name ?? ''} from this business?`}
@@ -795,19 +878,7 @@ export const UsersSettingsPage = () => {
                 <TextField fullWidth label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 <TextField fullWidth type="password" label="Temporary password (optional)" value={password} onChange={(e) => setPassword(e.target.value)} helperText="Leave blank to generate a unique one. It is emailed to them, and they must change it at first sign-in." />
                 <TextField select fullWidth label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
-                  <MenuItem value="RECEPTION">Receptionist</MenuItem>
-                  <MenuItem value="POS_STAFF">POS staff</MenuItem>
-                  <MenuItem value="HOUSEKEEPING">Housekeeping</MenuItem>
-                  {isOwner && [
-                    <MenuItem key="MANAGER" value="MANAGER">Manager</MenuItem>,
-                    <MenuItem key="MANAGER_RECEPTION" value="MANAGER_RECEPTION">Manager — Reception</MenuItem>,
-                    <MenuItem key="MANAGER_POS" value="MANAGER_POS">Manager — POS</MenuItem>,
-                    <MenuItem key="MANAGER_HOUSEKEEPING" value="MANAGER_HOUSEKEEPING">Manager — Housekeeping</MenuItem>,
-                    <MenuItem key="MANAGER_ACCOUNTING" value="MANAGER_ACCOUNTING">Manager — Accounting</MenuItem>
-                  ]}
-                  <MenuItem value="HR">HR (staff, attendance, leave and payroll)</MenuItem>
-                  <MenuItem value="SUPPORT_STAFF">Support staff (HR self-service)</MenuItem>
-                  <MenuItem value="ACCOUNTANT">Accountant</MenuItem>
+                  {roleMenuItems(isOwner)}
                 </TextField>
                 <Stack
                   direction="row"
