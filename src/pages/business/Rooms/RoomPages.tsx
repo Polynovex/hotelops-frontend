@@ -1063,6 +1063,20 @@ export const RoomListPage = () => {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [rooms, roomTypes]);
 
+  // One table for every room, filtered by type ("All" by default).
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const visibleRooms = useMemo(
+    () =>
+      typeFilter === 'ALL'
+        ? roomGroups.flatMap((group) => group.rooms).sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }))
+        : roomGroups.find((group) => group.code === typeFilter)?.rooms ?? [],
+    [roomGroups, typeFilter]
+  );
+  // A filter on a type that no longer has rooms falls back to All.
+  useEffect(() => {
+    if (typeFilter !== 'ALL' && !roomGroups.some((group) => group.code === typeFilter)) setTypeFilter('ALL');
+  }, [roomGroups, typeFilter]);
+
   const createRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!roomType) {
@@ -1231,20 +1245,30 @@ export const RoomListPage = () => {
           </Box>
         </Paper>
 
-        {/* Grouped by room type, so each category reads as one block. */}
         {roomGroups.length === 0 && !loading && <Alert severity="info">No rooms yet.</Alert>}
-        {roomGroups.map((group) => (
-          <Box key={group.code} sx={{ mb: 3 }}>
-            <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 1 }}>
-              <Typography variant="h6" fontWeight={800}>{group.name}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {group.rooms.length} room{group.rooms.length === 1 ? '' : 's'} · {group.rooms.filter((room) => room.status === 'AVAILABLE').length} available
-              </Typography>
+        {roomGroups.length > 0 && (
+          <Box sx={{ mb: 3 }}>
+            {/* Filter by room type; every room is in the one table below. */}
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mb: 1.5 }} role="group" aria-label="Filter rooms by type">
+              {[{ code: 'ALL', name: 'All', rooms: roomGroups.flatMap((group) => group.rooms) }, ...roomGroups].map((group) => (
+                <Chip
+                  key={group.code}
+                  label={`${group.name} (${group.rooms.length})`}
+                  color={typeFilter === group.code ? 'primary' : 'default'}
+                  variant={typeFilter === group.code ? 'filled' : 'outlined'}
+                  onClick={() => setTypeFilter(group.code)}
+                  aria-pressed={typeFilter === group.code}
+                />
+              ))}
             </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              {visibleRooms.length} room{visibleRooms.length === 1 ? '' : 's'} · {visibleRooms.filter((room) => room.status === 'AVAILABLE').length} available
+            </Typography>
           <DataTable
-          rows={group.rooms}
+          key={typeFilter}
+          rows={visibleRooms}
           rowKey={(room) => room.id}
-          defaultRowsPerPage={10}
+          defaultRowsPerPage={25}
           emptyText="No rooms of this type."
           columns={[
             {
@@ -1289,7 +1313,7 @@ export const RoomListPage = () => {
           ]}
         />
           </Box>
-        ))}
+        )}
       </Container>
     </Layout>
   );
