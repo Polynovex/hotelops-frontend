@@ -129,6 +129,10 @@ interface NavGroup {
 
 type NavItem = NavLink | NavGroup;
 
+/** Sidebar group names, the same for every role. */
+const POS_GROUP = 'Food & Beverages';
+const FINANCE_GROUP = 'Finance & Intelligence';
+
 const isGroup = (item: NavItem): item is NavGroup => 'children' in item;
 const flatPaths = (items: NavItem[]) => items.flatMap((item) => (isGroup(item) ? item.children : [item])).map((link) => link.path);
 
@@ -196,7 +200,7 @@ const managementGroups = (owner: boolean): NavItem[] => [
     ]
   },
   {
-    label: 'POS',
+    label: POS_GROUP,
     icon: RestaurantRounded,
     children: [
       { label: 'Outlets', icon: PosIcon, path: '/business/pos/outlets', module: 'pos' },
@@ -211,7 +215,7 @@ const managementGroups = (owner: boolean): NavItem[] => [
     ]
   },
   {
-    label: 'Finance',
+    label: FINANCE_GROUP,
     icon: AssessmentIcon,
     children: [
       // Payments awaiting approval come first: they are the owner's and GM's queue.
@@ -334,7 +338,7 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
     { label: 'Dashboard', icon: DashboardIcon, path: '/pos/dashboard', module: 'pos' },
     staffHub({ shift: true }),
     {
-      label: 'POS',
+      label: POS_GROUP,
       icon: RestaurantRounded,
       children: [
         { label: 'Take Orders', icon: PosIcon, path: '/business/pos/orders', module: 'pos' },
@@ -361,7 +365,7 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
     { label: 'Dashboard', icon: DashboardIcon, path: '/accountant/dashboard', module: 'finance' },
     staffHub({ shift: true }),
     {
-      label: 'Finance',
+      label: FINANCE_GROUP,
       icon: AssessmentIcon,
       children: [
         // Approved payments to pay, print and download.
@@ -733,7 +737,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const outletAddOns = planAddOns.filter((addOn) => addOn.behavior === 'OUTLET');
   if ((role === 'BUSINESS_ADMIN' || role === 'MANAGER') && outletAddOns.length > 0) {
     const group = { label: 'Add-ons', icon: WorkspacePremium, children: outletAddOns.map((addOn) => ({ label: addOn.name, icon: WorkspacePremium, path: `/business/add-ons/${addOn.code.toLowerCase()}` })) };
-    const anchor = menuItems.findIndex((item) => item.label === 'POS');
+    const anchor = menuItems.findIndex((item) => item.label === POS_GROUP);
     menuItems.splice(anchor >= 0 ? anchor + 1 : menuItems.length, 0, group);
   }
 
