@@ -201,7 +201,11 @@ export default function SuppliersPage() {
                   return id ? api.put(`/finance/suppliers/${id}`, body) : api.post('/finance/suppliers', body);
                 },
                 'Supplier saved',
-                () => setSupplierForm(null)
+                () => {
+                  setSupplierForm(null);
+                  // A new supplier is listed on the Suppliers tab, not Bills.
+                  setTab('suppliers');
+                }
               )}
             >
               Save
