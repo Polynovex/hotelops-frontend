@@ -81,10 +81,20 @@ export const ForgotPasswordPage = () => {
     setError('');
     setMessage('');
     try {
-      await api.post('/auth/forgot-password', { email });
-      setMessage('If your account exists, a reset link has been sent to your email.');
-    } catch (_err) {
-      setMessage('If your account exists, a reset link has been sent to your email.');
+      await api.post('/auth/forgot-password', { email: email.trim() });
+      setMessage('If your account exists, a reset link has been sent to your email. It expires in 30 minutes; check spam if it does not arrive.');
+    } catch (err: any) {
+      // The server answers the same way whether or not the account exists, so
+      // an error here is a real failure (too many tries, no connection), not
+      // an unknown email. Hiding it made people wait for a link never sent.
+      const status = err?.response?.status;
+      setError(
+        status === 429
+          ? 'Too many attempts. Wait a few minutes, then try again.'
+          : status === 400
+            ? 'Enter a valid email address.'
+            : 'We could not send the reset link right now. Check your connection and try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -308,12 +318,26 @@ export const ResetPasswordPage = () => {
         throw new Error('Password confirmation does not match');
       }
 
+      if (!token) {
+        throw new Error('This reset link is incomplete. Request a new one from the forgot password page.');
+      }
+
       await api.post('/auth/reset-password', { token, newPassword: password });
 
       setMessage('Password reset successful. Redirecting to login...');
       window.setTimeout(() => navigate('/login'), 1200);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to reset password');
+      const status = (err as any)?.response?.status;
+      const serverError = (err as any)?.response?.data?.error;
+      setError(
+        serverError === 'Invalid or expired reset token'
+          ? 'This reset link has expired or was already used. Request a new one below.'
+          : status === 429
+            ? 'Too many attempts. Wait a few minutes, then try again.'
+            : err instanceof Error
+              ? err.message
+              : 'Failed to reset password'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -428,7 +452,17 @@ export const ResetPasswordPage = () => {
                 </Typography>
 
                 {error && (
-                  <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
+                  <Alert
+                    severity="error"
+                    sx={{ mb: 2 }}
+                    action={
+                      /expired|incomplete/.test(error) ? (
+                        <Button color="inherit" size="small" onClick={() => navigate('/forgot-password')}>
+                          New link
+                        </Button>
+                      ) : undefined
+                    }
+                  >
                     {error}
                   </Alert>
                 )}
