@@ -137,7 +137,7 @@ const ForceResetPasswordPage = () => {
                     alt="HotelOpX — PMS, POS, Finance, Operations"
                     sx={{ width: 240, maxWidth: '80%', display: 'block', mb: 5 }}
                   />
-                  <Typography sx={{ fontFamily: '"Cormorant Garamond", serif', fontSize: { xs: '2.5rem', md: '3.5rem' }, lineHeight: 1.08, fontWeight: 600, letterSpacing: '-0.03em', maxWidth: 480, mb: 3 }}>
+                  <Typography sx={{ fontFamily: '"Inter", sans-serif', fontSize: { xs: '2.5rem', md: '3.5rem' }, lineHeight: 1.08, fontWeight: 600, letterSpacing: '-0.03em', maxWidth: 480, mb: 3 }}>
                     Secure your account before you begin.
                   </Typography>
                   <Typography sx={{ color: 'rgba(255,255,255,.78)', maxWidth: 460, fontSize: 17, lineHeight: 1.8 }}>
@@ -162,7 +162,7 @@ const ForceResetPasswordPage = () => {
                 }}
               >
                 <Typography variant="caption">First login</Typography>
-                <Typography variant="h2" sx={{ fontFamily: '"Cormorant Garamond", serif', fontWeight: 600, lineHeight: 1, mb: 1 }}>
+                <Typography variant="h2" sx={{ fontFamily: '"Inter", sans-serif', fontWeight: 600, lineHeight: 1, mb: 1 }}>
                   Set your password
                 </Typography>
                 <Typography color="text.secondary" sx={{ mb: 3 }}>

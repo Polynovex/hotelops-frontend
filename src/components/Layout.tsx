@@ -8,7 +8,6 @@ import {
   Avatar,
   Box,
   Button,
-  Chip,
   Collapse,
   Dialog,
   DialogActions,
@@ -24,7 +23,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Paper,
   Stack,
   TextField,
   Toolbar,
@@ -35,8 +33,6 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
-  DarkModeRounded,
-  LightModeRounded,
   Menu as MenuIcon,
   Close as CloseIcon,
   Dashboard as DashboardIcon,
@@ -69,9 +65,7 @@ import {
   TrendingUpRounded,
   PersonOutlineRounded,
   BadgeRounded,
-  ExpandLessRounded,
   ExpandMoreRounded,
-  MenuOpenRounded,
   ChevronRightRounded,
   LockOutlined,
   Visibility,
@@ -87,10 +81,40 @@ import DesktopUpdateBanner from './DesktopUpdateBanner';
 import { usePermissionStore } from '../store/permissionStore';
 import { featureForPath, usePlanStore } from '../store/planStore';
 import PoweredBy from './branding/PoweredBy';
-import TenantLogo from './branding/TenantLogo';
 import { getApiErrorMessage } from '../utils/apiError';
 import { AlertSoundToggle } from './AlertSoundToggle';
 import { NotificationCenter } from './NotificationCenter';
+import TopbarSearch from './TopbarSearch';
+import { designTokens } from '../theme/theme';
+import {
+  AccountBalanceWalletOutlined,
+  ArticleOutlined,
+  AssignmentOutlined,
+  BlockOutlined,
+  BusinessOutlined,
+  FormatQuoteOutlined,
+  HistoryOutlined,
+  InsightsOutlined,
+  Inventory2Outlined,
+  QueryStatsOutlined,
+  ReceiptLongOutlined,
+  SellOutlined,
+  SupportAgentOutlined,
+  TerminalOutlined,
+  CalendarTodayOutlined,
+  DarkModeOutlined,
+  GridViewOutlined,
+  KingBedOutlined,
+  LightModeOutlined,
+  NightsStayOutlined,
+  PeopleOutline,
+  RestaurantOutlined,
+  StarOutline,
+  TuneOutlined,
+  ViewSidebarOutlined,
+  WorkOutline,
+  WorkspacePremiumOutlined
+} from '@mui/icons-material';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -405,9 +429,9 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   ]
 };
 
-const drawerWidth = 304;
+const drawerWidth = 280;
 /** Width of the collapsed sidebar: icons only. */
-const railWidth = 84;
+const railWidth = 76;
 const RAIL_KEY = 'hox.sidebar.collapsed';
 
 const moduleMeta = {
@@ -513,18 +537,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const isSuperAdmin = String(user?.role || '').toUpperCase() === 'SUPER_ADMIN';
   // The business's own logo leads; HotelOpX is the "Powered by" credit.
   const businessLogo = !isSuperAdmin && user?.logoUrl ? user.logoUrl : null;
-  const logoSrc = businessLogo ?? assetUrl('logo.png');
-  /**
-   * The light-text mark, for the dark sidebar.
-   *
-   * Supplying it as `logoDark` is what removes the white plate behind the
-   * logo: TenantLogo only paints that backdrop when a dark-ink logo has to sit
-   * on a dark surface, which was exactly the case while `/logo.png` — dark
-   * type on transparent — was the only variant available. With a genuine
-   * light-surface variant the container stays transparent and the mark sits
-   * directly on the navy.
-   */
-  const logoDarkSrc = businessLogo ?? assetUrl('logo1.png');
   const brandName = isSuperAdmin ? 'HotelOpX' : user?.hotelName || 'HotelOpX';
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
@@ -791,54 +803,126 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     [...flatLinks]
       .filter((link) => matchesPath(link.path))
       .sort((a, b) => b.path.length - a.path.length)[0] || flatLinks[0];
-  const enabledModules = (Object.keys(moduleMeta) as Array<keyof typeof moduleMeta>).map(
-    (moduleKey) => ({
-      ...moduleMeta[moduleKey],
-      enabled: isModuleEnabled(moduleKey)
-    })
+
+  /** Sidebar section headings, as in the design. Order sets the order of sections. */
+  const sectionOrder = isSuperAdmin
+    ? ['MAIN MENU', 'SALES', 'WEBSITE', 'PLATFORM', 'SETTINGS']
+    : ['MAIN MENU', 'OPERATIONS', 'FINANCE', 'PEOPLE', 'SETTINGS'];
+  const sectionOf = (label: string) => {
+    if (isSuperAdmin) {
+      if (['Quotes & Invoices', 'Sales Pipeline', 'Pricing & Sales Team'].includes(label)) return 'SALES';
+      if (['Testimonials', 'Blog', 'Website Metrics'].includes(label)) return 'WEBSITE';
+      if (['Package Configuration', 'System Stats', 'Blocked Emails', 'Support Desk', 'Live Logs', 'Audit Log'].includes(label)) return 'PLATFORM';
+      if (label === 'Settings') return 'SETTINGS';
+      return 'MAIN MENU';
+    }
+    if (label === POS_GROUP || label === 'Add-ons') return 'OPERATIONS';
+    if (label === FINANCE_GROUP || label === 'Night Audit') return 'FINANCE';
+    if (label === 'HR') return 'PEOPLE';
+    if (label === 'Settings') return 'SETTINGS';
+    return 'MAIN MENU';
+  };
+  /** Outlined icons for the top-level entries, matching the design's line icons. */
+  const topIcons: Record<string, React.ElementType> = {
+    Dashboard: GridViewOutlined,
+    'Staff Hub': PersonOutlineRounded,
+    Group: BusinessOutlined,
+    'Front Office': PeopleOutline,
+    Rooms: KingBedOutlined,
+    'Banquet / Event': CalendarTodayOutlined,
+    [POS_GROUP]: RestaurantOutlined,
+    'Add-ons': WorkspacePremiumOutlined,
+    [FINANCE_GROUP]: AccountBalanceWalletOutlined,
+    'Night Audit': NightsStayOutlined,
+    HR: WorkOutline,
+    Settings: TuneOutlined,
+    'Guest Feedback': StarOutline,
+    // Super admin and sales
+    Businesses: BusinessOutlined,
+    Subscriptions: CalendarTodayOutlined,
+    'Demo Requests': PeopleOutline,
+    'Quotes & Invoices': ReceiptLongOutlined,
+    'Sales Pipeline': TrendingUpRounded,
+    'My Pipeline': TrendingUpRounded,
+    'New Profile': AssignmentOutlined,
+    'Pricing & Sales Team': SellOutlined,
+    Testimonials: FormatQuoteOutlined,
+    Blog: ArticleOutlined,
+    'Website Metrics': InsightsOutlined,
+    'Package Configuration': Inventory2Outlined,
+    'System Stats': QueryStatsOutlined,
+    'Blocked Emails': BlockOutlined,
+    'Support Desk': SupportAgentOutlined,
+    'Live Logs': TerminalOutlined,
+    'Audit Log': HistoryOutlined
+  };
+  const iconFor = (item: NavItem) => topIcons[item.label] ?? item.icon;
+  const orderedItems = [...menuItems].sort(
+    (a, b) => sectionOrder.indexOf(sectionOf(a.label)) - sectionOrder.indexOf(sectionOf(b.label))
   );
+  const sidebar = theme.palette.sidebar;
+
+  const navItemSx = (active: boolean) => ({
+    height: 36,
+    px: 1.5,
+    mb: 0.75,
+    gap: 1.25,
+    borderRadius: active ? '6px' : '10px',
+    color: active ? sidebar.activeText : sidebar.text,
+    bgcolor: active ? sidebar.activeBg : 'transparent',
+    '&:hover': { bgcolor: active ? sidebar.activeBg : sidebar.overlay },
+    '&.Mui-selected, &.Mui-selected:hover': { bgcolor: sidebar.activeBg, color: sidebar.activeText },
+    '& .MuiListItemIcon-root': { minWidth: 0, color: 'inherit', '& svg': { fontSize: 18 } },
+    '& .MuiListItemText-primary': { fontSize: '0.875rem', fontWeight: active ? 500 : 400, lineHeight: '20px' }
+  });
 
   const railLinkSx = (active: boolean) => ({
-    mb: 0.75,
+    ...navItemSx(active),
+    height: 44,
     justifyContent: 'center',
     px: 0,
-    minHeight: 48,
-    color: active ? theme.palette.secondary.light : 'rgba(248,244,236,0.84)',
-    '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.06)' },
-    '& .MuiListItemIcon-root': {
-      minWidth: 0,
-      justifyContent: 'center',
-      color: active ? theme.palette.secondary.light : 'rgba(248,244,236,0.6)'
-    }
+    '& .MuiListItemIcon-root': { minWidth: 0, justifyContent: 'center', color: 'inherit', '& svg': { fontSize: 20 } }
   });
   const flyoutGroup = flyout ? menuItems.find((item) => item.label === flyout.label) : undefined;
 
+  /** The property card at the top of the sidebar: logo or initial, name, role. */
+  const propertyAvatar = (size: number) => (
+    <Avatar
+      variant="rounded"
+      src={businessLogo ?? (isSuperAdmin ? assetUrl('icon.png') : undefined)}
+      sx={{
+        width: size,
+        height: size,
+        borderRadius: '8px',
+        bgcolor: designTokens.amberSoft,
+        color: designTokens.amberText,
+        fontSize: 14,
+        fontWeight: 500,
+        '& img': { objectFit: 'contain' }
+      }}
+    >
+      {(brandName || 'H').charAt(0).toUpperCase()}
+    </Avatar>
+  );
+
   const railContent = (
-    <Box sx={{ width: railWidth, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
-      <Box sx={{ py: 2.5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+    <Box sx={{ width: railWidth, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', py: 2.5, px: 1.5 }}>
+      <Stack alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
         <Tooltip title={brandName} placement="right">
-          <Avatar
-            src={isSuperAdmin ? '/icon.png' : undefined}
-            variant="rounded"
-            sx={{ width: 44, height: 44, bgcolor: 'secondary.main', color: 'primary.main', fontWeight: 800 }}
-          >
-            {(brandName || 'H').charAt(0).toUpperCase()}
-          </Avatar>
+          <Box sx={{ p: 0.75, borderRadius: '12px', bgcolor: isDark ? alpha('#FFFFFF', 0.06) : '#FFFFFF', border: `1px solid ${sidebar.overlayBorder}` }}>
+            {propertyAvatar(32)}
+          </Box>
         </Tooltip>
-        <Tooltip title="Expand sidebar" placement="right">
-          <IconButton aria-label="Expand sidebar" onClick={toggleCollapsed} size="small" sx={{ color: 'rgba(248,244,236,0.72)', border: '1px solid rgba(255,255,255,0.12)' }}>
-            <ChevronRightRounded fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </Box>
-      <List sx={{ mt: 1.5, px: 1.5, flexGrow: 1, overflowY: 'auto' }}>
-        {menuItems.map((item) => {
+      </Stack>
+      <List sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
+        {orderedItems.map((item) => {
+          const Icon = iconFor(item);
           if (!isGroup(item)) {
             const isActive = matchesPath(item.path);
             return (
               <Tooltip key={item.label} title={item.label} placement="right">
                 <ListItemButton aria-label={item.label} selected={isActive} onClick={() => navigate(item.path)} sx={railLinkSx(isActive)}>
-                  <ListItemIcon><item.icon /></ListItemIcon>
+                  <ListItemIcon><Icon /></ListItemIcon>
                 </ListItemButton>
               </Tooltip>
             );
@@ -853,19 +937,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 onClick={(event) => setFlyout({ anchor: event.currentTarget, label: item.label })}
                 sx={railLinkSx(holdsActive)}
               >
-                <ListItemIcon><item.icon /></ListItemIcon>
+                <ListItemIcon><Icon /></ListItemIcon>
               </ListItemButton>
             </Tooltip>
           );
         })}
       </List>
-      <Box sx={{ py: 2, display: 'flex', justifyContent: 'center', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-        <Tooltip title={`${isSuperAdmin ? user?.name || 'Super Admin' : user?.hotelName || ''} · ${displayRole(normalizedRole)}`} placement="right">
-          <Avatar sx={{ bgcolor: 'secondary.main', color: 'primary.main' }}>
-            {user?.name ? user.name.charAt(0).toUpperCase() : '?'}
-          </Avatar>
-        </Tooltip>
-      </Box>
       <Menu
         open={Boolean(flyout && flyoutGroup)}
         anchorEl={flyout?.anchor}
@@ -874,7 +951,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         transformOrigin={{ vertical: 'top', horizontal: 'left' }}
         slotProps={{ paper: { sx: { ml: 1, minWidth: 240 } } }}
       >
-        <Typography variant="overline" sx={{ px: 2, color: 'text.secondary' }}>{flyout?.label}</Typography>
+        <Typography variant="overline" sx={{ display: 'block', px: 2, pb: 0.5, color: 'text.secondary' }}>{flyout?.label}</Typography>
         {flyoutGroup && isGroup(flyoutGroup) &&
           flyoutGroup.children.map((child) => (
             <MenuItem
@@ -885,7 +962,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 navigate(child.path);
               }}
             >
-              <ListItemIcon><child.icon fontSize="small" /></ListItemIcon>
               <ListItemText primary={child.label} />
             </MenuItem>
           ))}
@@ -894,117 +970,84 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   );
 
   const drawerContent = (
-    <Box sx={{ width: drawerWidth, height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box
+    <Box sx={{ width: drawerWidth, height: '100%', display: 'flex', flexDirection: 'column', pt: 2.5, pb: 2, px: 2 }}>
+      {/* Property card: the business's logo (white-label) or initial, its name and the signed-in role. */}
+      <Stack
+        direction="row"
+        spacing={1.25}
+        alignItems="center"
         sx={{
-          p: 3,
-          pb: 2.5,
-          borderBottom: '1px solid rgba(255,255,255,0.08)'
+          p: 1,
+          mb: 1.75,
+          borderRadius: '12px',
+          bgcolor: isDark ? alpha('#FFFFFF', 0.04) : '#FFFFFF',
+          border: `1px solid ${isDark ? sidebar.overlayBorder : designTokens.border}`,
+          flexShrink: 0
         }}
       >
-        {/* White-label slot: flexible container, never crops or distorts. */}
-        <TenantLogo
-          branding={{ name: brandName, logo: logoSrc, logoDark: logoDarkSrc }}
-          surface="dark"
-          container="transparent"
-          height={72}
-          maxWidth={220}
-          sx={{ mx: 'auto' }}
-        />
-        {!isSuperAdmin && (
-          <Typography variant="h6" sx={{ color: '#F8F4EC', mt: 2, fontWeight: 800, lineHeight: 1.2 }}>
+        {propertyAvatar(32)}
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography noWrap sx={{ fontSize: '0.8125rem', fontWeight: 500, lineHeight: '18px', color: isDark ? sidebar.text : designTokens.textPrimary }}>
             {brandName}
           </Typography>
-        )}
-        {/* The products a business runs; the super admin runs none. */}
-        {!isSuperAdmin && (
-        <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 2.5 }}>
-          {enabledModules.map((moduleItem) => (
-            <Chip
-              key={moduleItem.label}
-              size="small"
-              icon={<moduleItem.icon />}
-              label={moduleItem.label}
-              sx={{
-                color: moduleItem.enabled ? '#F9F5EE' : 'rgba(255,255,255,0.44)',
-                backgroundColor: moduleItem.enabled
-                  ? alpha(theme.palette.secondary.main, isDark ? 0.22 : 0.16)
-                  : alpha('#FFFFFF', isDark ? 0.08 : 0.05),
-                border: `1px solid ${moduleItem.enabled ? 'rgba(215,163,77,0.24)' : 'rgba(255,255,255,0.08)'}`,
-                '& .MuiChip-icon': {
-                  color: 'inherit'
-                }
-              }}
-            />
-          ))}
-        </Stack>
-        )}
-      </Box>
-      <Box sx={{ px: 2, pt: 2 }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ color: 'rgba(248,244,236,0.58)', px: 1.25, pb: 1.25 }}
-        >
-          Navigation
-        </Typography>
-      </Box>
-      <List sx={{ mt: 0, px: 2 }}>
-        {menuItems.map((item) => {
+          <Typography noWrap sx={{ fontSize: '0.75rem', lineHeight: '16px', color: isDark ? sidebar.textMuted : designTokens.textMuted }}>
+            {isSuperAdmin ? 'Platform administration' : user?.name || displayRole(normalizedRole)}
+          </Typography>
+        </Box>
+      </Stack>
+
+      <List sx={{ p: 0, flexGrow: 1, overflowY: 'auto', overflowX: 'hidden', mx: -0.5, px: 0.5 }}>
+        {orderedItems.map((item, index) => {
+          const section = sectionOf(item.label);
+          const header = index === 0 || sectionOf(orderedItems[index - 1].label) !== section;
+          const Icon = iconFor(item);
+          const heading = header ? (
+            <Typography
+              sx={{ display: 'block', px: 1.5, pt: index === 0 ? 0.5 : 1.75, pb: 0.75, fontSize: '0.6875rem', fontWeight: 500, lineHeight: '16px', letterSpacing: '0.06em', textTransform: 'uppercase', color: sidebar.section }}
+            >
+              {section}
+            </Typography>
+          ) : null;
+
           if (!isGroup(item)) {
             const isActive = matchesPath(item.path);
             return (
-              <ListItemButton
-                key={item.label}
-                selected={isActive}
-                onClick={() => {
-                  navigate(item.path);
-                  if (isMobile) setDrawerOpen(false);
-                }}
-                sx={{
-                  mb: 0.75,
-                  color: isActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.84)',
-                  '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.06)' }
-                }}
-              >
-                <ListItemIcon
-                  sx={{ color: isActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.6)' }}
+              <Box key={item.label}>
+                {heading}
+                <ListItemButton
+                  selected={isActive}
+                  onClick={() => {
+                    navigate(item.path);
+                    if (isMobile) setDrawerOpen(false);
+                  }}
+                  sx={navItemSx(isActive)}
                 >
-                  <item.icon />
-                </ListItemIcon>
-                <ListItemText primary={item.label} />
-              </ListItemButton>
+                  <ListItemIcon><Icon /></ListItemIcon>
+                  <ListItemText primary={item.label} />
+                </ListItemButton>
+              </Box>
             );
           }
 
           const holdsActive = item.children.some((child) => matchesPath(child.path));
-          // Open if the user opened it, or if the page they are on lives inside
-          // it — so a deep link never lands on a collapsed group.
+          // Open if the user opened it, or if the current page lives inside it.
           const open = openGroups[item.label] ?? holdsActive;
 
           return (
             <Box key={item.label}>
+              {heading}
               <ListItemButton
-                onClick={() =>
-                  setOpenGroups((prev) => ({ ...prev, [item.label]: !open }))
-                }
+                onClick={() => setOpenGroups((prev) => ({ ...prev, [item.label]: !open }))}
                 aria-expanded={open}
-                sx={{
-                  mb: 0.75,
-                  color: holdsActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.84)',
-                  '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.06)' }
-                }}
+                sx={{ ...navItemSx(false), ...(holdsActive && !open ? { bgcolor: sidebar.overlay } : {}) }}
               >
-                <ListItemIcon
-                  sx={{ color: holdsActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.6)' }}
-                >
-                  <item.icon />
-                </ListItemIcon>
+                <ListItemIcon><Icon /></ListItemIcon>
                 <ListItemText primary={item.label} />
-                {open ? <ExpandLessRounded fontSize="small" /> : <ExpandMoreRounded fontSize="small" />}
+                <ChevronRightRounded sx={{ fontSize: 18, transition: 'transform 150ms ease', transform: open ? 'rotate(90deg)' : 'none' }} />
               </ListItemButton>
 
               <Collapse in={open} timeout="auto" unmountOnExit>
-                <List disablePadding>
+                <List disablePadding sx={{ mb: 0.75, ml: 2.25, pl: 1, borderLeft: `1px solid ${sidebar.overlayBorder}` }}>
                   {item.children.map((child) => {
                     const isActive = matchesPath(child.path);
                     return (
@@ -1015,25 +1058,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                           navigate(child.path);
                           if (isMobile) setDrawerOpen(false);
                         }}
-                        sx={{
-                          mb: 0.5,
-                          pl: 4,
-                          color: isActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.72)',
-                          '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.06)' }
-                        }}
+                        sx={{ ...navItemSx(isActive), height: 32, mb: 0.25, '& .MuiListItemText-primary': { fontSize: '0.8125rem', fontWeight: isActive ? 500 : 400 } }}
                       >
-                        <ListItemIcon
-                          sx={{
-                            minWidth: 34,
-                            color: isActive ? theme.palette.secondary.light : 'rgba(248,244,236,0.5)'
-                          }}
-                        >
-                          <child.icon fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText
-                          primary={child.label}
-                          primaryTypographyProps={{ fontSize: '0.9rem' }}
-                        />
+                        <ListItemText primary={child.label} />
                       </ListItemButton>
                     );
                   })}
@@ -1043,39 +1070,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           );
         })}
       </List>
-      <Box sx={{ mt: 'auto', p: 2.5, pt: 2 }}>
-        <Paper
-          sx={{
-            p: 2.25,
-            borderRadius: '10px',
-            bgcolor: 'rgba(255,255,255,0.06)',
-            color: '#F9F5EE',
-            border: '1px solid rgba(255,255,255,0.08)'
-          }}
-        >
-          <Stack direction="row" spacing={1.2} alignItems="center">
-            <Avatar sx={{ bgcolor: 'secondary.main', color: 'primary.main' }}>
-              {user?.name ? user.name.charAt(0).toUpperCase() : '?'}
-            </Avatar>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle2" noWrap>
-                {isSuperAdmin ? user?.name || 'Super Admin' : user?.hotelName || 'Demo Property'}
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(248,244,236,0.66)' }}>
-                {displayRole(normalizedRole)}
-              </Typography>
-            </Box>
-          </Stack>
-          <Divider sx={{ my: 1.75, borderColor: 'rgba(255,255,255,0.08)' }} />
-          <Stack direction="row" spacing={1} alignItems="center">
-            <WorkspacePremium sx={{ fontSize: 18, color: 'secondary.main' }} />
-            <Typography variant="body2" sx={{ color: 'rgba(248,244,236,0.72)' }}>
-              Premium operations suite enabled
-            </Typography>
-          </Stack>
-        </Paper>
-        <PoweredBy tone="light" sx={{ mt: 1 }} />
-      </Box>
+      <PoweredBy tone="light" sx={{ mt: 1, flexShrink: 0 }} />
     </Box>
   );
 
@@ -1097,69 +1092,93 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           transition: widthTransition
         }}
       >
-        <Toolbar sx={{ minHeight: '88px !important', px: { xs: 2, md: 3 } }}>
+        <Toolbar sx={{ minHeight: '72px !important', px: { xs: 2, md: 4 }, gap: 1.25 }}>
           <IconButton
             color="inherit"
             onClick={() => setDrawerOpen(!drawerOpen)}
-            sx={{ mr: 2, display: { md: 'none' } }}
+            sx={{ display: { md: 'none' } }}
           >
             {drawerOpen ? <CloseIcon /> : <MenuIcon />}
           </IconButton>
-          <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            <IconButton
-              color="inherit"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              onClick={toggleCollapsed}
-              sx={{ mr: 2, display: { xs: 'none', md: 'inline-flex' } }}
-            >
-              {collapsed ? <MenuIcon /> : <MenuOpenRounded />}
-            </IconButton>
-          </Tooltip>
 
-          <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                variant="caption"
-                sx={{ color: 'text.secondary', letterSpacing: '0.12em', display: { xs: 'none', sm: 'block' } }}
+          <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+              <IconButton
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                onClick={toggleCollapsed}
+                size="small"
+                sx={{ display: { xs: 'none', md: 'inline-flex' }, color: 'text.primary' }}
               >
-                COMMAND CENTER
-              </Typography>
-              <Typography variant="h6" noWrap sx={{ fontWeight: 700, letterSpacing: '-0.02em', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                {activeItem?.label || brandName}
-              </Typography>
+                <ViewSidebarOutlined sx={{ fontSize: 18, transform: 'scaleX(-1)' }} />
+              </IconButton>
+            </Tooltip>
+            <Typography noWrap sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: '20px', color: 'text.primary' }}>
+              {activeItem?.label || brandName}
+            </Typography>
+            <Box
+              component="span"
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                alignItems: 'center',
+                px: 1,
+                py: '2px',
+                borderRadius: '16px',
+                fontSize: '0.75rem',
+                lineHeight: '18px',
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+                color: isDark ? '#C9B8F5' : designTokens.violet,
+                bgcolor: isDark ? alpha(designTokens.violet, 0.2) : designTokens.violetSoft,
+                border: `1px solid ${isDark ? alpha('#C9B8F5', 0.5) : designTokens.violet}`
+              }}
+            >
+              {displayRole(normalizedRole).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
             </Box>
           </Box>
+
+          {/* Universal search, for the roles that see reservations. */}
+          {['BUSINESS_ADMIN', 'MANAGER', 'ACCOUNTANT', 'RECEPTIONIST', 'FRONT_OFFICE'].includes(normalizedRole) && <TopbarSearch />}
 
           {/* The current property, on every screen; a switcher for anyone with more than one. */}
           {!isSuperAdmin && normalizedRole !== 'SALES' && <PropertySwitcher />}
 
           <Tooltip title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
-            <IconButton color="inherit" onClick={toggleColorMode} sx={{ mr: 1 }}>
-              {isDark ? <LightModeRounded /> : <DarkModeRounded />}
+            <IconButton onClick={toggleColorMode} sx={{ width: 40, height: 40, color: 'text.primary', '& svg': { fontSize: 18 } }}>
+              {isDark ? <LightModeOutlined /> : <DarkModeOutlined />}
             </IconButton>
           </Tooltip>
 
           {/* Beside the bell, where someone silencing alerts would look. */}
-          <Box sx={{ mr: 0.5 }}>
-            <AlertSoundToggle />
-          </Box>
+          <AlertSoundToggle />
 
           {/* Server-backed inbox with live alerts and sound. */}
           <NotificationCenter />
 
           <Box
             onClick={handleProfileMenuOpen}
-            sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+            role="button"
+            aria-label="Account menu"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, cursor: 'pointer', ml: 0.5 }}
           >
-            <Avatar sx={{ bgcolor: 'secondary.main', mr: 1 }}>
-              {user?.name ? user.name.charAt(0).toUpperCase() : '?'}
+            <Avatar
+              sx={{
+                width: 40,
+                height: 40,
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                color: isDark ? designTokens.textPrimary : '#667085',
+                bgcolor: isDark ? '#FFFFFF' : '#F9FAFB',
+                boxShadow: '0px 4px 4px rgba(16,24,40,0.1), 0px 2px 2px rgba(16,24,40,0.06)'
+              }}
+            >
+              {(user?.name || '?')
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase())
+                .join('')}
             </Avatar>
-            <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {user?.name}
-              </Typography>
-              <Typography variant="caption">{displayRole(normalizedRole)}</Typography>
-            </Box>
+            <ExpandMoreRounded sx={{ fontSize: 18, color: 'text.secondary', display: { xs: 'none', sm: 'block' } }} />
           </Box>
 
           <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleProfileMenuClose}>
@@ -1454,39 +1473,18 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           // Tighter gutters: the page sits close to the sidebar and the right
           // edge. Pages wrap themselves in a Container, whose own gutter is
           // trimmed here too rather than in every page.
-          px: { xs: 1.5, md: 2 },
-          py: { xs: 2, md: 2.5 },
+          px: { xs: 2, md: 4 },
+          pt: { xs: 2, md: 3.5 },
+          pb: { xs: 2, md: 4 },
           '& .MuiContainer-root': { px: { xs: 0, sm: 0.5, md: 1 } },
-          marginTop: '88px',
-          minHeight: 'calc(100vh - 88px)',
+          marginTop: '72px',
+          minHeight: 'calc(100vh - 72px)',
           overflowX: 'hidden'
         }}
       >
         <DemoModeBanner />
         <DesktopUpdateBanner />
-        {/* HotelOpX watermark: present, never louder than the business's own name. */}
-        <Box
-          aria-hidden
-          sx={{
-            position: 'fixed',
-            right: 24,
-            bottom: 16,
-            pointerEvents: 'none',
-            userSelect: 'none',
-            zIndex: 0,
-            fontFamily: '"Cormorant Garamond", serif',
-            fontWeight: 700,
-            fontSize: { xs: 36, md: 64 },
-            letterSpacing: 2,
-            color: 'text.primary',
-            opacity: 0.035,
-            '@media print': { display: 'none' }
-          }}
-        >
-          HotelOpX
-        </Box>
-        <Box sx={{ mt: 2, position: 'relative', zIndex: 1 }}>{children}</Box>
-        <PoweredBy sx={{ mt: 4 }} />
+        <Box sx={{ position: 'relative', zIndex: 1 }}>{children}</Box>
       </Box>
       <ShiftCountdown />
     </Box>

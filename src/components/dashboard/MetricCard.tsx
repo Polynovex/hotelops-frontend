@@ -58,62 +58,51 @@ const MetricCard = ({
   // quiet so the emphasis means something.
   const emphasised = tone === 'attention' || tone === 'critical';
 
+  // The design's KPI card: white with a soft brand glow; an emphasised card
+  // carries the brand gradient with white text. Dark mode: navy cards.
+  const onBrand = emphasised && !isDark;
+  const strong = onBrand ? '#FFFFFF' : theme.palette.text.primary;
   return (
     <Card
       elevation={0}
       onClick={onClick}
       sx={{
-        p: 2.5,
+        p: 2,
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        gap: 1.25,
-        borderRadius: 3,
+        gap: 1.75,
+        borderRadius: '16px',
         border: '1px solid',
-        borderColor: emphasised ? alpha(accent, isDark ? 0.35 : 0.28) : theme.palette.divider,
-        background: emphasised
-          ? alpha(accent, isDark ? 0.12 : 0.06)
-          : theme.palette.background.paper,
+        borderColor: isDark ? theme.palette.divider : 'transparent',
+        background: emphasised && !isDark ? theme.palette.sidebar.hero : isDark ? theme.palette.sidebar.hero : theme.palette.background.paper,
+        boxShadow: isDark ? 'none' : `0 12px 16px -8px ${alpha(theme.palette.primary.light, 0.3)}`,
         cursor: onClick ? 'pointer' : 'default',
-        transition: 'transform .18s ease, box-shadow .18s ease, border-color .18s ease',
-        '&:hover': onClick
-          ? {
-              transform: 'translateY(-2px)',
-              boxShadow: theme.shadows[2],
-              borderColor: alpha(accent, 0.45)
-            }
-          : undefined,
+        transition: 'transform .18s ease',
+        '&:hover': onClick ? { transform: 'translateY(-2px)' } : undefined,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover': { transform: 'none' } }
       }}
     >
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-        <Typography
-          sx={{
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: '.09em',
-            textTransform: 'uppercase',
-            color: 'text.secondary'
-          }}
-        >
-          {label}
-        </Typography>
+      <Stack direction="row" alignItems="center" spacing={1.25}>
         {Icon ? (
           <Box
             sx={{
-              width: 32,
-              height: 32,
-              borderRadius: 2,
+              width: 36,
+              height: 36,
+              borderRadius: '10px',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
-              background: alpha(accent, isDark ? 0.18 : 0.1),
+              background: isDark ? alpha(accent, 0.18) : '#FFFFFF',
               color: accent
             }}
           >
-            <Icon sx={{ fontSize: 18 }} />
+            <Icon sx={{ fontSize: 20 }} />
           </Box>
         ) : null}
+        <Typography sx={{ fontSize: 14, fontWeight: 500, lineHeight: '20px', color: strong }}>
+          {label}
+        </Typography>
       </Stack>
 
       {loading ? (
@@ -124,11 +113,11 @@ const MetricCard = ({
             // Pinned, not inherited — see the note above the component.
             fontFamily: '"Inter", "SF Pro Display", system-ui, sans-serif',
             fontVariantNumeric: 'tabular-nums',
-            fontSize: { xs: 26, sm: 30 },
-            fontWeight: 700,
-            lineHeight: 1.1,
-            letterSpacing: '-.02em',
-            color: emphasised ? accent : 'text.primary'
+            fontSize: 28,
+            fontWeight: 600,
+            lineHeight: '34px',
+            letterSpacing: '-.01em',
+            color: strong
           }}
         >
           {value}
@@ -136,7 +125,7 @@ const MetricCard = ({
       )}
 
       {caption ? (
-        <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 'auto' }}>
+        <Typography sx={{ fontSize: 12, lineHeight: '16px', color: onBrand ? '#FFFFFF' : 'text.secondary', mt: 'auto', pt: isDark ? 1.5 : 0, borderTop: isDark ? `1px solid ${theme.palette.divider}` : 'none' }}>
           {caption}
         </Typography>
       ) : null}

@@ -7,8 +7,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Container,
-  Grid,
   IconButton,
   InputAdornment,
   Stack,
@@ -22,14 +20,8 @@ import {
 import { alpha } from '@mui/material/styles';
 import {
   BackspaceRounded,
-  BadgeRounded,
   DarkModeRounded,
   LightModeRounded,
-  LockRounded,
-  LoginRounded,
-  MailOutlineRounded,
-  ShieldRounded,
-  Visibility,
   VisibilityOff
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
@@ -52,12 +44,27 @@ const codeFieldSx = (active: boolean) => ({
   fontWeight: 700,
   letterSpacing: '0.28em',
   ...(active && {
-    '& .MuiOutlinedInput-notchedOutline': { borderWidth: 2 }
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: '#0169FB' }
   })
 });
 
+/** Sign-in screen type and colour, from the design. */
+const SERIF = '"Instrument Serif", Georgia, serif';
+const SANS = '"Plus Jakarta Sans", "Inter", sans-serif';
+const SIGN_IN_BLUE = '#0169FB';
+const ghostSx = {
+  position: 'absolute',
+  width: 93,
+  height: 93,
+  borderRadius: '15.5px',
+  border: '3.875px solid #FFFFFF',
+  objectFit: 'cover',
+  boxShadow: '0 15.5px 41px rgba(0,0,0,0.08), 0 5px 15.5px rgba(0,0,0,0.08)'
+} as const;
+
 const keypadSx = {
   py: 0.9,
+  borderRadius: '8px',
   minWidth: 0,
   fontFamily: '"JetBrains Mono", monospace',
   fontSize: 17,
@@ -255,240 +262,102 @@ const LoginPage: React.FC = () => {
     else setUsercode((c) => c.slice(0, -1));
   };
 
+  /** The design's input: label above, 50px field, 11px corners. */
+  const fieldLabel = (text: string) => (
+    <Typography sx={{ fontFamily: SANS, fontSize: 14, fontWeight: 500, lineHeight: '20px', mb: 0.75, color: isDark ? 'text.secondary' : '#344054' }}>{text}</Typography>
+  );
+  const fieldSx = {
+    '& .MuiOutlinedInput-root': {
+      minHeight: 50,
+      borderRadius: '11px',
+      fontFamily: SANS,
+      fontSize: 16,
+      bgcolor: isDark ? alpha('#FFFFFF', 0.04) : '#FFFFFF',
+      '& fieldset': { borderColor: isDark ? alpha('#FFFFFF', 0.16) : '#D0D5DD' },
+      '&.Mui-focused fieldset': { borderColor: SIGN_IN_BLUE, boxShadow: `0 0 0 3px ${alpha(SIGN_IN_BLUE, 0.14)}` }
+    },
+    '& input::placeholder': { color: '#667085', opacity: 1 }
+  } as const;
+  const primaryButtonSx = {
+    minHeight: 46,
+    borderRadius: '8px',
+    fontFamily: SANS,
+    fontSize: 16,
+    fontWeight: 600,
+    bgcolor: SIGN_IN_BLUE,
+    color: '#FFFFFF',
+    boxShadow: '0px 1px 2px rgba(16,24,40,0.05)',
+    '&:hover': { bgcolor: '#0157D2' },
+    '&.Mui-disabled': { bgcolor: SIGN_IN_BLUE, color: '#FFFFFF', opacity: 0.5 }
+  } as const;
+
   return (
     <Box
       sx={{
-        /**
-         * The page is sized to the viewport rather than to its content.
-         *
-         * The brand panel used to run well past a laptop fold, so signing in
-         * meant scrolling to reach the button. On md and up everything is now
-         * held on one screen; narrow screens keep normal scrolling, because a
-         * phone keyboard needs the room.
-         */
+        // One screen on laptops and up; narrow screens scroll (phone keyboards need the room).
         minHeight: '100vh',
         height: { md: '100vh' },
         overflow: { md: 'hidden' },
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        py: { xs: 4, md: 3 },
-        background: isDark ? '#0E1418' : '#FFFFFF'
+        position: 'relative',
+        bgcolor: isDark ? theme.palette.background.default : '#F8F8F8'
       }}
     >
-      <Container maxWidth="lg">
-        <Stack direction="row" justifyContent="flex-end" mb={2}>
-          <Tooltip title={isDark ? 'Switch to light' : 'Switch to dark'}>
-            <IconButton onClick={toggleColorMode}>
-              {isDark ? <LightModeRounded /> : <DarkModeRounded />}
-            </IconButton>
-          </Tooltip>
-        </Stack>
+      {/* Decorative orbs from the design. */}
+      <Box component="img" src={assetUrl('login/orb-top.svg')} alt="" aria-hidden sx={{ position: 'absolute', left: -913, top: -1271, width: 1481, height: 1481, transform: 'scaleY(-1)', pointerEvents: 'none', opacity: isDark ? 0.08 : 1 }} />
+      <Box component="img" src={assetUrl('login/orb-bottom.svg')} alt="" aria-hidden sx={{ position: 'absolute', left: { md: 278 }, top: 535, width: 1275, height: 1275, transform: 'scaleY(-1)', pointerEvents: 'none', opacity: isDark ? 0.08 : 1, display: { xs: 'none', md: 'block' } }} />
 
-        <Grid container spacing={{ xs: 3, md: 5 }} alignItems="stretch">
-          {/* LEFT — Brand panel */}
+      {/* LEFT — sign-in form */}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 1, px: { xs: 3, sm: 4 }, py: { xs: 6, md: 4 }, overflowY: { md: 'auto' } }}>
+        <Tooltip title={isDark ? 'Switch to light' : 'Switch to dark'}>
+          <IconButton onClick={toggleColorMode} sx={{ position: 'absolute', top: 16, left: 16 }}>
+            {isDark ? <LightModeRounded /> : <DarkModeRounded />}
+          </IconButton>
+        </Tooltip>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} style={{ width: '100%', maxWidth: 360 }}>
+          <Box>
+                {/* Brand mark on small screens, where the photo panel is hidden */}
+                <Box component="img" src={assetUrl(isDark ? 'logo1.png' : 'logo.png')} alt="HotelOpX" sx={{ display: { xs: 'block', md: 'none' }, width: 160, mb: 4 }} />
 
-          <Grid item xs={12} md={6} sx={{ display: { xs: 'none', md: 'block' } }}>
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5 }}
-              style={{ height: '100%' }}
-            >
-              <Box
-                sx={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  height: '100%',
-                  borderRadius: '28px',
-                  p: { xs: 4, md: 6 },
-                  color: '#fff',
-                  background: `
-          linear-gradient(
-            160deg,
-            #13283D 0%,
-            #1B3C61 45%,
-            #244F80 100%
-          )
-        `,
-                  boxShadow: '0 40px 100px rgba(7,18,31,.35)'
-                }}
-              >
-                {/* Decorative Background */}
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: -180,
-                    right: -120,
-                    width: 420,
-                    height: 420,
-                    borderRadius: '50%',
-                    background: 'radial-gradient(circle, rgba(255,255,255,.12), transparent 70%)'
-                  }}
-                />
-
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    bottom: -120,
-                    left: -80,
-                    width: 280,
-                    height: 280,
-                    borderRadius: '50%',
-                    background: 'radial-gradient(circle, rgba(59,130,246,.20), transparent 70%)'
-                  }}
-                />
-
-                <Box sx={{ position: 'relative', zIndex: 2 }}>
-                  {/*
-                    The brand mark carries the wordmark and the tagline in one
-                    asset, and is the same white-text logo the app sidebar uses
-                    — so the product a person signs into looks like the screen
-                    they signed in from.
-                  */}
-                  <Box
-                    component="img"
-                    src={assetUrl('logo1.png')}
-                    alt="HotelOpX — PMS, POS, Finance, Operations"
-                    sx={{ width: { md: 260, lg: 300 }, maxWidth: '80%', display: 'block', mb: 5 }}
-                  />
-
-                  <Typography
-                    sx={{
-                      fontFamily: '"Cormorant Garamond", serif',
-                      fontSize: { md: '2.6rem', lg: '3rem' },
-                      lineHeight: 1.12,
-                      fontWeight: 600,
-                      letterSpacing: '-0.02em',
-                      maxWidth: 460,
-                      mb: 2
-                    }}
-                  >
-                    A modern command layer for African hospitality.
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      color: 'rgba(255,255,255,.72)',
-                      maxWidth: 430,
-                      fontSize: 15,
-                      lineHeight: 1.7,
-                      mb: 4
-                    }}
-                  >
-                    Front desk, restaurant POS, housekeeping and night audit — one workspace
-                    that keeps working when the connection does not.
-                  </Typography>
-
-                  {/*
-                    Three short marks rather than three stacked cards. The cards
-                    were the reason this panel ran past the fold on a laptop;
-                    the same three claims fit on one line.
-                  */}
-                  <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-                    {[
-                      { icon: ShieldRounded, label: 'Audited & NDPR-ready' },
-                      { icon: BadgeRounded, label: 'One-tap code sign-in' },
-                      { icon: LockRounded, label: 'Offline-first sync' }
-                    ].map((feature) => (
-                      <Stack
-                        key={feature.label}
-                        direction="row"
-                        spacing={0.9}
-                        alignItems="center"
-                        sx={{
-                          px: 1.5,
-                          py: 0.85,
-                          borderRadius: '999px',
-                          background: 'rgba(255,255,255,.06)',
-                          border: '1px solid rgba(255,255,255,.10)'
-                        }}
-                      >
-                        <feature.icon sx={{ fontSize: 16, color: '#F6C26B' }} />
-                        <Typography
-                          sx={{ color: 'rgba(255,255,255,.90)', fontWeight: 500, fontSize: 13 }}
-                        >
-                          {feature.label}
-                        </Typography>
-                      </Stack>
-                    ))}
-                  </Stack>
-                </Box>
-              </Box>
-            </motion.div>
-          </Grid>
-
-          {/* RIGHT — Login card */}
-          <Grid item xs={12} md={6}>
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.05 }}
-            >
-              <Box
-                sx={{
-                  borderRadius: '20px',
-                  p: { xs: 3.5, md: 4.5 },
-                  bgcolor: alpha(theme.palette.background.paper, isDark ? 0.85 : 0.95),
-                  border: `1px solid ${theme.palette.divider}`,
-                  backdropFilter: 'blur(20px)',
-                  boxShadow: '0 24px 64px rgba(15, 27, 35, 0.12)'
-                }}
-              >
-                {/* Mobile brand mark — hidden on md+, where the panel shows it */}
-                <Box
-                  sx={{
-                    display: { xs: 'flex', md: 'none' },
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    mb: 3,
-                    py: 2.5,
-                    px: 3,
-                    borderRadius: '18px',
-                    background: 'linear-gradient(160deg, #13283D 0%, #1B3C61 45%, #244F80 100%)'
-                  }}
-                >
-                  <Box
-                    component="img"
-                    src={assetUrl('logo1.png')}
-                    alt="HotelOpX"
-                    sx={{ width: 200, maxWidth: '70%', display: 'block' }}
-                  />
-                </Box>
-
-                <Typography variant="caption">Welcome back</Typography>
-                <Typography
-                  variant="h2"
-                  sx={{
-                    fontFamily: '"Cormorant Garamond", serif',
-                    fontWeight: 600,
-                    lineHeight: 1,
-                    mb: 1
-                  }}
-                >
-                  Sign in
+                <Typography sx={{ fontFamily: SERIF, fontSize: 41.44, lineHeight: '49px', letterSpacing: '-0.02em', color: isDark ? 'text.primary' : '#151515' }}>
+                  Sign In
                 </Typography>
-                <Typography color="text.secondary" sx={{ mb: 3 }}>
-                  Choose how you'd like to log in.
+                <Typography sx={{ fontFamily: SANS, fontSize: 16, lineHeight: '24px', color: isDark ? 'text.secondary' : '#667085', mt: 1.5, mb: 1.5 }}>
+                  Choose how you&apos;d like to sign in.
                 </Typography>
 
                 <ToggleButtonGroup
                   exclusive
-                  fullWidth
                   value={mode}
                   onChange={(_e, v) => {
                     if (!v) return;
                     setError('');
                     setMode(v);
                   }}
-                  sx={{ mb: 3 }}
+                  sx={{
+                    mb: 2,
+                    p: 0.5,
+                    gap: 0.5,
+                    borderRadius: '999px',
+                    bgcolor: isDark ? alpha('#FFFFFF', 0.08) : '#EBEBEC',
+                    '& .MuiToggleButton-root': {
+                      height: 32,
+                      px: 1.75,
+                      border: 'none !important',
+                      borderRadius: '999px !important',
+                      fontSize: 14,
+                      fontWeight: 500,
+                      color: isDark ? 'text.secondary' : '#71717A',
+                      '&.Mui-selected, &.Mui-selected:hover': {
+                        bgcolor: isDark ? alpha('#FFFFFF', 0.14) : '#FFFFFF',
+                        color: isDark ? 'text.primary' : '#18181B',
+                        boxShadow: '0 0 0.5px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.06), 0 2px 2px rgba(0,0,0,0.04)'
+                      }
+                    }
+                  }}
                 >
-                  <ToggleButton value="EMAIL">
-                    <MailOutlineRounded fontSize="small" sx={{ mr: 1 }} /> Email & password
-                  </ToggleButton>
-                  <ToggleButton value="USERCODE">
-                    <BadgeRounded fontSize="small" sx={{ mr: 1 }} /> Usercode
-                  </ToggleButton>
+                  <ToggleButton value="EMAIL">Email address</ToggleButton>
+                  <ToggleButton value="USERCODE">Sign In code</ToggleButton>
                 </ToggleButtonGroup>
 
                 {signedOutForIdle && !error && (
@@ -544,10 +413,12 @@ const LoginPage: React.FC = () => {
                         gap: 1.5
                       }}
                     >
+                      <Box>
+                      {fieldLabel('Sign-in code')}
                       <TextField
                         fullWidth
                         autoFocus
-                        label="Sign-in code"
+                        sx={fieldSx}
                         type="password"
                         value={usercode}
                         onFocus={() => setActiveField('code')}
@@ -555,22 +426,26 @@ const LoginPage: React.FC = () => {
                           setUsercode(e.target.value.replace(/\D/g, '').slice(0, 6))
                         }
                         placeholder="•••••"
-                        inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6 }}
+                        inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6, 'aria-label': 'Sign-in code' }}
                         InputProps={{ sx: codeFieldSx(activeField === 'code') }}
                       />
+                      </Box>
 
                       {pinNeeded && (
+                        <Box>
+                        {fieldLabel('PIN')}
                         <TextField
                           fullWidth
-                          label="PIN"
+                          sx={fieldSx}
                           type="password"
                           value={pin}
                           onFocus={() => setActiveField('pin')}
                           onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           placeholder="••••"
-                          inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6 }}
+                          inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6, 'aria-label': 'PIN' }}
                           InputProps={{ sx: codeFieldSx(activeField === 'pin') }}
                         />
+                        </Box>
                       )}
                     </Box>
 
@@ -583,7 +458,7 @@ const LoginPage: React.FC = () => {
                         setActiveField('code');
                         setPin('');
                       }}
-                      sx={{ alignSelf: 'flex-start', px: 0.5, minHeight: 0, py: 0 }}
+                      sx={{ alignSelf: 'flex-start', px: 0.5, minHeight: 0, py: 0, color: SIGN_IN_BLUE, fontFamily: SANS }}
                     >
                       {pinNeeded ? 'My code works on its own' : 'My account also uses a PIN'}
                     </Button>
@@ -622,20 +497,18 @@ const LoginPage: React.FC = () => {
                     </Box>
 
                     <Button
-                      size="large"
                       variant="contained"
-                      startIcon={
-                        loading ? <CircularProgress size={18} color="inherit" /> : <LoginRounded />
-                      }
+                      startIcon={loading ? <CircularProgress size={18} color="inherit" /> : undefined}
                       type="submit"
                       disabled={loading || usercode.length < 5}
+                      sx={primaryButtonSx}
                     >
-                      Sign in
+                      Sign In
                     </Button>
                   </Stack>
                 ) : (
                   <Box component="form" onSubmit={handleSubmit(handleEmailLogin)}>
-                    <Stack spacing={2}>
+                    <Stack spacing={1.5}>
                       {businessChoices && (
                         <Alert severity="info">
                           <Typography variant="body2" fontWeight={700} sx={{ mb: 1 }}>
@@ -658,44 +531,42 @@ const LoginPage: React.FC = () => {
                           </Stack>
                         </Alert>
                       )}
+                      <Box>
+                        {fieldLabel('Your Email Address')}
+                        <TextField
+                          fullWidth
+                          autoFocus
+                          placeholder="Enter your email"
+                          type="email"
+                          inputProps={{ 'aria-label': 'Email address' }}
+                          error={!!errors.email}
+                          helperText={errors.email?.message}
+                          sx={fieldSx}
+                          {...register('email')}
+                        />
+                      </Box>
+                      <Box>
+                        {fieldLabel('Password')}
                       <TextField
                         fullWidth
-                        autoFocus
-                        label="Email"
-                        type="email"
-                        error={!!errors.email}
-                        helperText={errors.email?.message}
-                        InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <MailOutlineRounded fontSize="small" />
-                            </InputAdornment>
-                          )
-                        }}
-                        {...register('email')}
-                      />
-                      <TextField
-                        fullWidth
-                        label="Password"
+                        placeholder="••••••••"
                         type={showPassword ? 'text' : 'password'}
+                        inputProps={{ 'aria-label': 'Password' }}
                         error={!!errors.password}
                         helperText={errors.password?.message}
+                        sx={fieldSx}
                         InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <LockRounded fontSize="small" />
-                            </InputAdornment>
-                          ),
                           endAdornment: (
                             <InputAdornment position="end">
-                              <IconButton onClick={() => setShowPassword((s) => !s)} size="small">
-                                {showPassword ? <VisibilityOff /> : <Visibility />}
+                              <IconButton onClick={() => setShowPassword((s) => !s)} size="small" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                                {showPassword ? <VisibilityOff sx={{ fontSize: 18 }} /> : <Box component="img" src={assetUrl('login/view.svg')} alt="" sx={{ width: 16, height: 16 }} />}
                               </IconButton>
                             </InputAdornment>
                           )
                         }}
                         {...register('password')}
                       />
+                      </Box>
 
                       {/* Appears only once the server has asked for a second
                           factor, so an ordinary sign-in is unchanged. */}
@@ -712,53 +583,82 @@ const LoginPage: React.FC = () => {
                       )}
 
                       <Button
-                        size="large"
                         type="submit"
                         variant="contained"
-                        startIcon={
-                          loading ? (
-                            <CircularProgress size={18} color="inherit" />
-                          ) : (
-                            <LoginRounded />
-                          )
-                        }
+                        startIcon={loading ? <CircularProgress size={18} color="inherit" /> : undefined}
                         disabled={loading || (mfaRequired && !mfaCode)}
+                        sx={{ ...primaryButtonSx, mt: 1 }}
                       >
-                        {mfaRequired ? 'Verify and sign in' : 'Sign in'}
+                        {mfaRequired ? 'Verify and sign in' : 'Sign In'}
                       </Button>
                       <Button
                         type="button"
                         variant="text"
                         size="small"
                         onClick={() => navigate('/forgot-password')}
+                        sx={{ alignSelf: 'center', fontFamily: SANS, fontSize: 14, fontWeight: 400, color: isDark ? 'text.secondary' : '#475467', '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' } }}
                       >
-                        Forgot your password?
+                        Forgot your Password?
                       </Button>
                     </Stack>
                   </Box>
                 )}
 
-                {/* <Divider sx={{ my: 3 }}>or</Divider> */}
-                {/* <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>
-                  Quick demo
-                </Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  {demoCredentials.map((cred) => (
-                    <Chip
-                      key={cred.role}
-                      label={cred.label}
-                      size="small"
-                      variant="outlined"
-                      disabled={loading}
-                      onClick={() => void handleDemoLogin(cred)}
-                    />
-                  ))}
-                </Stack> */}
+          </Box>
+        </motion.div>
+      </Box>
+
+      {/* RIGHT — photo panel from the design */}
+      <Box sx={{ display: { xs: 'none', md: 'flex' }, width: { md: '50%', lg: 720 }, maxWidth: 720, flexShrink: 0, p: 1.5, pl: 0, position: 'relative', zIndex: 1 }}>
+        <Box sx={{ flex: 1, position: 'relative', overflow: 'hidden', borderRadius: '30px', bgcolor: '#FFFFFF', border: '1px solid #F1F1F1', p: '9px' }}>
+          <Box sx={{ position: 'relative', height: '100%', borderRadius: '17px', overflow: 'hidden' }}>
+            <Box component="img" src={assetUrl('login/portrait.jpg')} alt="A HotelOpX front-desk team member at work" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            <Box component="img" src={assetUrl('login/logo-light.png')} alt="HotelOpX" sx={{ position: 'absolute', left: 40, top: 58, width: 144, height: 'auto' }} />
+
+            <Box sx={{ position: 'absolute', left: 40, right: 40, bottom: 40 }}>
+              <Box sx={{ position: 'relative' }}>
+                {/* Stacked screenshots, as in the design's "drag ghost". */}
+                <Box aria-hidden sx={{ position: 'absolute', right: { md: -8, lg: 20 }, top: -20, width: 155, height: 142, display: { md: 'none', lg: 'block' }, zIndex: 2 }}>
+                  <Box component="img" src={assetUrl('login/card-life.png')} alt="" sx={{ ...ghostSx, left: 7, top: 18, transform: 'rotate(7deg)' }} />
+                  <Box component="img" src={assetUrl('login/card-back.png')} alt="" sx={{ ...ghostSx, left: 23, top: 8 }} />
+                  <Box sx={{ ...ghostSx, left: 39, top: -3, transform: 'rotate(-7deg)', bgcolor: '#B23A00', overflow: 'hidden' }}>
+                    <Box component="img" src={assetUrl('login/card-life.png')} alt="" sx={{ position: 'absolute', height: '100%', width: '157%', left: '1.9%', top: '1.8%', maxWidth: 'none' }} />
+                  </Box>
+                  <Box component="img" src={assetUrl('login/cursor.svg')} alt="" sx={{ position: 'absolute', left: 94, top: 65, width: 36, height: 36 }} />
+                </Box>
+
+                <Box sx={{ p: '21.5px', borderRadius: '23px', bgcolor: 'rgba(0,0,0,0.8)', border: '1.5px solid rgba(255,255,255,0.6)', boxShadow: '0 8px 12px rgba(0,0,0,0.1)', color: '#FFFFFF', maxWidth: 532 }}>
+                  <Typography sx={{ fontFamily: SERIF, fontSize: { md: 34, lg: 41.44 }, lineHeight: { md: '40px', lg: '49px' }, letterSpacing: '-0.02em', maxWidth: 489, mb: 2.5 }}>
+                    A modern command layer for African hospitality.
+                  </Typography>
+                  <Typography sx={{ fontSize: 13.8, lineHeight: '21.3px', maxWidth: 485 }}>
+                    Front desk, restaurant POS, housekeeping and night audit in one workspace that keeps working when the connection does not.
+                  </Typography>
+                </Box>
               </Box>
-            </motion.div>
-          </Grid>
-        </Grid>
-      </Container>
+
+              <Stack direction="row" spacing={1} sx={{ mt: 3.5 }} flexWrap="wrap" useFlexGap>
+                {[
+                  { icon: 'login/check.svg', label: 'Audited & NDPR-ready' },
+                  { icon: 'login/passcode.svg', label: 'One-tap code sign-in' },
+                  { icon: 'login/cloud-offline.svg', label: 'Offline-first sync' }
+                ].map((chip) => (
+                  <Stack
+                    key={chip.label}
+                    direction="row"
+                    alignItems="center"
+                    spacing={1.2}
+                    sx={{ px: 1.4, py: 1, borderRadius: '8px', bgcolor: '#111111', boxShadow: '0 16px 44px rgba(0,0,0,0.14), 0 5px 16px rgba(0,0,0,0.1)' }}
+                  >
+                    <Box component="img" src={assetUrl(chip.icon)} alt="" sx={{ width: 12, height: 12 }} />
+                    <Typography sx={{ fontSize: 11, color: '#FFFFFF', whiteSpace: 'nowrap' }}>{chip.label}</Typography>
+                  </Stack>
+                ))}
+              </Stack>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
     </Box>
   );
 };

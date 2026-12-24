@@ -148,7 +148,7 @@ const SeverityKpi = ({
             {icon}
           </Box>
         </Stack>
-        <Typography variant="h4" fontWeight={700} sx={{ fontFamily: '"Cormorant Garamond", serif' }}>
+        <Typography variant="h4" fontWeight={700} sx={{ fontFamily: '"Inter", sans-serif' }}>
           {count}
         </Typography>
       </CardContent>
@@ -368,7 +368,7 @@ const AnomaliesPage = () => {
           <Card>
             <CardContent sx={{ textAlign: 'center', py: 6 }}>
               <ShieldRounded sx={{ fontSize: 48, color: theme.palette.success.main, mb: 1 }} />
-              <Typography variant="h5" sx={{ fontFamily: '"Cormorant Garamond", serif', fontWeight: 700 }}>
+              <Typography variant="h5" sx={{ fontFamily: '"Inter", sans-serif', fontWeight: 700 }}>
                 All clear
               </Typography>
               <Typography variant="body2" color="text.secondary">

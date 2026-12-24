@@ -161,7 +161,7 @@ export const ForgotPasswordPage = () => {
                   />
                   <Typography
                     sx={{
-                      fontFamily: '"Cormorant Garamond", serif',
+                      fontFamily: '"Inter", sans-serif',
                       fontSize: { xs: '2.5rem', md: '3.5rem' },
                       lineHeight: 1.08,
                       fontWeight: 600,
@@ -209,7 +209,7 @@ export const ForgotPasswordPage = () => {
                 <Typography
                   variant="h2"
                   sx={{
-                    fontFamily: '"Cormorant Garamond", serif',
+                    fontFamily: '"Inter", sans-serif',
                     fontWeight: 600,
                     lineHeight: 1,
                     mb: 1
@@ -404,7 +404,7 @@ export const ResetPasswordPage = () => {
                   />
                   <Typography
                     sx={{
-                      fontFamily: '"Cormorant Garamond", serif',
+                      fontFamily: '"Inter", sans-serif',
                       fontSize: { xs: '2.5rem', md: '3.5rem' },
                       lineHeight: 1.08,
                       fontWeight: 600,
@@ -443,7 +443,7 @@ export const ResetPasswordPage = () => {
                 <Typography variant="caption">Account security</Typography>
                 <Typography
                   variant="h2"
-                  sx={{ fontFamily: '"Cormorant Garamond", serif', fontWeight: 600, lineHeight: 1, mb: 1 }}
+                  sx={{ fontFamily: '"Inter", sans-serif', fontWeight: 600, lineHeight: 1, mb: 1 }}
                 >
                   Reset password
                 </Typography>
