@@ -1,3 +1,4 @@
+import PropertySwitcher, { useMyProperties } from './PropertySwitcher';
 import ShiftCountdown from './auth/ShiftCountdown';
 import { forgetOfflineUnlock } from '../services/offlineUnlock';
 import React, { useEffect, useState } from 'react';
@@ -656,6 +657,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
    * a group whose every child is gated away disappears rather than leaving an
    * empty heading behind.
    */
+  const { data: myProperties } = useMyProperties(normalizedRole !== 'SUPER_ADMIN');
   const menuItems = (navigationConfig[role] || []).reduce<NavItem[]>((acc, item) => {
     if (isGroup(item)) {
       const children = item.children.filter(
@@ -712,6 +714,25 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   if (hrChildren.length > 0 && !alreadyHasHr) {
     menuItems.push({ label: 'HR', icon: BadgeRounded, children: hrChildren });
+  }
+
+  /**
+   * Multi-property: the Group menu, for the owner and regional managers, and
+   * Properties for the owner (who adds and staffs properties) and each
+   * property's admin (who runs its roster). The server decides who may see
+   * what; this only offers the way there.
+   */
+  const multi = (myProperties?.properties?.length ?? 0) > 1;
+  const groupChildren = [
+    multi && myProperties?.groupAccess && { label: 'Group Overview', icon: DashboardIcon, path: '/business/group' },
+    multi && myProperties?.groupAccess && { label: 'Group Finance', icon: AssessmentIcon, path: '/business/group/finance' },
+    multi && myProperties?.groupAccess && { label: 'Group Payroll', icon: ReceiptIcon, path: '/business/group/payroll' },
+    multi && myProperties?.groupAccess && { label: 'Stock Transfer', icon: ReceiptIcon, path: '/business/group/transfer' },
+    multi && { label: 'Guests Across Properties', icon: PeopleIcon, path: '/business/group/guests' },
+    (role === 'BUSINESS_ADMIN' || myProperties?.organization?.role) && { label: 'Properties', icon: BusinessIcon, path: '/business/organization' }
+  ].filter(Boolean) as NavLink[];
+  if (groupChildren.length > 0 && role !== 'SUPER_ADMIN') {
+    menuItems.splice(Math.min(1, menuItems.length), 0, { label: 'Group', icon: BusinessIcon, children: groupChildren });
   }
 
   // Banquet & events, for whoever holds an event permission — front desk,
@@ -1100,22 +1121,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             </Box>
           </Box>
 
-          <Paper
-            sx={{
-              display: { xs: 'none', lg: 'flex' },
-              alignItems: 'center',
-              px: 1.75,
-              py: 1,
-              mr: 1.5,
-              borderRadius: '10px',
-              bgcolor: alpha(theme.palette.background.paper, isDark ? 0.82 : 0.84),
-              border: `1px solid ${alpha(theme.palette.primary.main, isDark ? 0.18 : 0.08)}`
-            }}
-          >
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {!isSuperAdmin ? user?.hotelName || 'Demo Property' : ''}
-            </Typography>
-          </Paper>
+          {/* The current property, on every screen; a switcher for anyone with more than one. */}
+          {!isSuperAdmin && <PropertySwitcher />}
 
           <Tooltip title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <IconButton color="inherit" onClick={toggleColorMode} sx={{ mr: 1 }}>

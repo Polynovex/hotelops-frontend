@@ -2,6 +2,7 @@ import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axio
 import { api } from './api';
 import { apiClient } from '../api/client';
 import { desktopBridge } from './desktopBridge';
+import { useAuthStore } from '../store/authStore';
 
 /**
  * Offline-first on the desktop app.
@@ -148,9 +149,17 @@ export const installDesktopOffline = () => {
     if (method === 'get') {
       const cached = cacheFor(path, config.params as Record<string, unknown> | undefined);
       if (!cached) throw error;
-      const rows = await bridge.read(cached.table, cached.filter).catch(() => null);
+      const rows = (await bridge.read(cached.table, cached.filter).catch(() => null)) as Array<Record<string, unknown>> | null;
       if (!rows) throw error;
-      return respond(config, 200, rows);
+      /*
+       * The cache can hold rows from more than one property of a group (it is
+       * filled with whichever property's session was active). Offline, only
+       * the property this device is working at is shown. Rows that carry no
+       * hotelId are scoped another way (orders by their outlet).
+       */
+      const hotelId = useAuthStore.getState().user?.hotelId;
+      const scoped = hotelId ? rows.filter((row) => row.hotelId === undefined || row.hotelId === null || row.hotelId === hotelId) : rows;
+      return respond(config, 200, scoped);
     }
 
     const rule = QUEUEABLE.find((entry) => entry.method === method && entry.pattern.test(path));
