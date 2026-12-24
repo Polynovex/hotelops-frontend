@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import { useAuthStore } from '../../store/authStore';
+import { MyFormLinkCard } from '../../components/sales/FormLinksPanel';
 import { SALES_STATUSES, naira, salesService } from '../../services/sales.service';
 
 /** Prospects by status. The super admin sees everyone's; a salesperson their own. */
@@ -40,6 +41,8 @@ const SalesPipelinePage = () => {
             </Button>
           </Stack>
         </Stack>
+        {!isAdmin && <MyFormLinkCard />}
+
         <Tabs value={status} onChange={(_e, v) => setStatus(v)} variant="scrollable" sx={{ mb: 2 }}>
           <Tab value="ALL" label={`All (${total})`} />
           {SALES_STATUSES.map((s) => (

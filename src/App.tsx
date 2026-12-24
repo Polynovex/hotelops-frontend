@@ -134,6 +134,7 @@ import FinanceReportsPage from './pages/business/finance/FinanceReportsPage';
 import SuppliersPage from './pages/business/finance/SuppliersPage';
 import QrCodesPage from './pages/business/pos/QrCodesPage';
 import PublicOrderPage from './pages/public/PublicOrderPage';
+import ProfileFormPage from './pages/public/ProfileFormPage';
 import GuestRegistrationPage from './pages/public/GuestRegistrationPage';
 import PublicFeedbackPage from './pages/public/PublicFeedbackPage';
 import GuestFeedbackPage from './pages/business/feedback/GuestFeedbackPage';
@@ -456,6 +457,7 @@ function App() {
 
               {/* Public QR ordering — intentionally unauthenticated */}
               <Route path="/order/:code" element={<PublicOrderPage />} />
+              <Route path="/f/:code" element={<ProfileFormPage />} />
 
               {/* Guest self-registration — also reached by scanning a printed code */}
               <Route path="/guest/register/:code" element={<GuestRegistrationPage />} />

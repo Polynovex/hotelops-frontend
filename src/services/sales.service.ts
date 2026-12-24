@@ -57,6 +57,21 @@ export interface PricingOptions {
   tiers: Array<{ code: string; name: string; from: number; maxRooms: number | null }>;
 }
 
+export interface FormLink {
+  id: string;
+  code: string;
+  label: string;
+  path: string;
+  ownerId: string | null;
+  owner?: { id: string; name: string } | null;
+  partnerName: string | null;
+  partnerEmail: string | null;
+  isActive: boolean;
+  submissions: number;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
 
 export const salesService = {
@@ -72,6 +87,15 @@ export const salesService = {
   quotePdf: async (id: string): Promise<Blob> => (await api.get(`/sales/profiles/${id}/quote.pdf`, { responseType: 'blob' })).data,
   /** The public link to a shared quote (no sign-in needed; expires with the quote). */
   shareUrl: (sharePath: string | null | undefined) => (sharePath ? `${API_BASE}${sharePath}` : null),
+
+  // Shareable profiling-form links (/f/<code>)
+  formLinks: async (): Promise<{ links: FormLink[] }> => (await api.get('/sales/form-links')).data,
+  createFormLink: async (body: { label: string; ownerId?: string | null; partnerName?: string; partnerEmail?: string }): Promise<FormLink> =>
+    (await api.post('/sales/form-links', body)).data,
+  updateFormLink: async (id: string, body: { label?: string; isActive?: boolean }): Promise<FormLink> => (await api.put(`/sales/form-links/${id}`, body)).data,
+  regenerateFormLink: async (id: string): Promise<FormLink> => (await api.post(`/sales/form-links/${id}/regenerate`)).data,
+  /** The full address to share: this app's own origin plus the link's path. */
+  formLinkUrl: (path: string) => `${/^https?:/.test(window.location.origin) ? window.location.origin : 'https://app.hotelopx.com'}${path}`,
 
   // Super admin
   config: async () => (await api.get('/admin/pricing/config')).data,
