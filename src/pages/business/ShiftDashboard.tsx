@@ -132,7 +132,7 @@ const StatTile: React.FC<{
         </Stack>
         <Typography
           variant="h3"
-          sx={{ fontFamily: '"Cormorant Garamond", serif', fontWeight: 700, lineHeight: 1, color: textColor }}
+          sx={{ fontFamily: '"Inter", sans-serif', fontWeight: 700, lineHeight: 1, color: textColor }}
         >
           {value}
         </Typography>
@@ -457,7 +457,7 @@ const PersonalShift: React.FC = () => {
               </Stack>
               <Typography
                 variant="h2"
-                sx={{ fontFamily: '"Cormorant Garamond", serif', color: '#fff', fontWeight: 600 }}
+                sx={{ fontFamily: '"Inter", sans-serif', color: '#fff', fontWeight: 600 }}
               >
                 Welcome back, {user?.firstName || user?.name || 'team'}
               </Typography>
@@ -815,7 +815,7 @@ const ShiftDashboard: React.FC = () => {
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
           <Box>
             <Typography variant="caption">Shift center</Typography>
-            <Typography variant="h2" sx={{ fontFamily: '"Cormorant Garamond", serif' }}>
+            <Typography variant="h2" sx={{ fontFamily: '"Inter", sans-serif' }}>
               {tab === 'mine' ? 'Your shift' : 'All shifts'}
             </Typography>
           </Box>

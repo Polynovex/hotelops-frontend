@@ -26,23 +26,28 @@ export const PremiumCard = ({ children, variant = 'plain', interactive, sx }: Pr
   <Paper
     variant="outlined"
     sx={{
-      p: 2.5,
-      borderRadius: 2.5,
+      p: 2,
+      borderRadius: '16px',
       position: 'relative',
       overflow: 'hidden',
       transition: 'transform 200ms ease, box-shadow 200ms ease',
+      // Light mode: white cards lifted by a soft glow in the brand colour; the
+      // highlight variant carries the brand gradient. Dark mode: navy cards.
       ...(variant === 'navy'
-        ? { background: (t: Theme) => t.palette.sidebar.hero, color: (t: Theme) => t.palette.sidebar.text, borderColor: 'transparent' }
-        : variant === 'tinted'
-          ? { background: (t: Theme) => `linear-gradient(135deg, ${t.palette.card.bg} 0%, ${t.palette.card.muted} 100%)` }
-          : {}),
+        ? {
+            background: (t: Theme) => t.palette.sidebar.hero,
+            color: (t: Theme) => (t.palette.mode === 'dark' ? t.palette.text.primary : '#FFFFFF'),
+            borderColor: (t: Theme) => (t.palette.mode === 'dark' ? t.palette.divider : 'transparent')
+          }
+        : {
+            bgcolor: (t: Theme) => (t.palette.mode === 'dark' ? t.palette.sidebar.hero : t.palette.background.paper),
+            borderColor: (t: Theme) => (t.palette.mode === 'dark' ? t.palette.divider : 'transparent')
+          }),
+      boxShadow: (t: Theme) => (t.palette.mode === 'dark' ? 'none' : `0 12px 16px -8px ${alpha(t.palette.primary.light, 0.3)}`),
       ...(interactive
         ? {
             cursor: 'pointer',
-            '&:hover': {
-              transform: 'translateY(-2px)',
-              boxShadow: '0 12px 35px rgba(15, 34, 57, 0.10)'
-            }
+            '&:hover': { transform: 'translateY(-2px)' }
           }
         : {}),
       ...sx
@@ -78,7 +83,7 @@ export const MetricCard = ({
   loading,
   onClick
 }: MetricCardProps) => {
-  const onNavy = variant === 'navy';
+  const onBrand = variant === 'navy';
 
   if (loading) {
     return (
@@ -90,59 +95,67 @@ export const MetricCard = ({
     );
   }
 
+  // White text on the brand gradient (light mode); theme text everywhere else.
+  const strong = (t: Theme) => (onBrand && t.palette.mode === 'light' ? '#FFFFFF' : t.palette.text.primary);
+
   return (
     <PremiumCard variant={variant} interactive={Boolean(onClick)} sx={onClick ? { '&:active': { transform: 'translateY(0)' } } : undefined}>
       <Box onClick={onClick} sx={{ height: '100%' }}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
+        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.75 }}>
           {icon && (
             <Box
               sx={{
-                width: 40,
-                height: 40,
-                borderRadius: 1.5,
+                width: 36,
+                height: 36,
+                borderRadius: '10px',
                 display: 'grid',
                 placeItems: 'center',
-                bgcolor: onNavy ? (t: Theme) => t.palette.sidebar.overlay : (t: Theme) => alpha(t.palette.primary.main, 0.08),
-                color: onNavy ? 'sidebar.text' : 'primary.main'
+                flexShrink: 0,
+                bgcolor: (t: Theme) => (t.palette.mode === 'dark' ? alpha(t.palette.primary.light, 0.16) : '#FFFFFF'),
+                color: (t: Theme) => (t.palette.mode === 'dark' ? t.palette.primary.light : t.palette.primary.main),
+                '& svg': { fontSize: 20 }
               }}
             >
               {icon}
             </Box>
           )}
-          <Typography
-            variant="body2"
-            fontWeight={600}
-            sx={{ color: onNavy ? 'sidebar.textMuted' : 'text.secondary' }}
-          >
+          <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: '20px', color: strong }}>
             {label}
           </Typography>
         </Stack>
 
         <Typography
-          variant="h4"
-          fontWeight={700}
           sx={{
-            mb: 0.5,
-            color: onNavy ? 'sidebar.text' : 'text.primary',
-            // These refresh live; proportional digits make the figure jitter
-            // as values change, and misalign amounts read down a column.
+            fontSize: '1.75rem',
+            fontWeight: 600,
+            lineHeight: '34px',
+            letterSpacing: '-0.01em',
+            mb: 1.75,
+            color: strong,
+            // Live figures: tabular digits stop them jittering as values change.
             fontVariantNumeric: 'tabular-nums'
           }}
         >
           {value}
         </Typography>
 
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ pt: (t: Theme) => (t.palette.mode === 'dark' ? 1.5 : 0), borderTop: (t: Theme) => (t.palette.mode === 'dark' ? `1px solid ${t.palette.divider}` : 'none') }}
+        >
           {typeof changePercent === 'number' && (
             <Typography
               variant="caption"
-              fontWeight={700}
+              fontWeight={600}
               sx={{
-                color: onNavy
-                  ? alpha('#FFFFFF', 0.9)
-                  : changePercent >= 0
-                    ? 'success.main'
-                    : 'error.main'
+                color: (t: Theme) =>
+                  onBrand && t.palette.mode === 'light'
+                    ? '#FFFFFF'
+                    : changePercent >= 0
+                      ? t.palette.success.main
+                      : t.palette.error.main
               }}
             >
               {changePercent >= 0 ? '+' : ''}
@@ -150,10 +163,7 @@ export const MetricCard = ({
             </Typography>
           )}
           {detail && (
-            <Typography
-              variant="caption"
-              sx={{ color: onNavy ? 'sidebar.textMuted' : 'text.secondary' }}
-            >
+            <Typography variant="caption" sx={{ color: strong }}>
               {detail}
             </Typography>
           )}
@@ -170,11 +180,11 @@ export const MetricCard = ({
 export type StatusTone = 'healthy' | 'warning' | 'error' | 'inactive' | 'info';
 
 const TONE_COLOR: Record<StatusTone, string> = {
-  healthy: '#16876A',
-  warning: '#E1A33B',
-  error: '#B14040',
-  inactive: '#94A1A8',
-  info: '#2563EB'
+  healthy: '#17A06F',
+  warning: '#E8A317',
+  error: '#D6504B',
+  inactive: '#8D8D98',
+  info: '#3B82F6'
 };
 
 /**
@@ -269,7 +279,7 @@ export const SectionHeader = ({
   action?: React.ReactNode;
 }) => (
   <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
-    <Typography variant="subtitle1" fontWeight={700}>
+    <Typography sx={{ fontSize: '1rem', fontWeight: 600, lineHeight: '24px' }}>
       {title}
     </Typography>
     {typeof count === 'number' && <Chip size="small" label={count} />}

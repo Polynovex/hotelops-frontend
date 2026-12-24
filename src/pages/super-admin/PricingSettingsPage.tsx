@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, CircularProgress, Container, Grid, Paper, Stack, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Layout from '../../components/Layout';
+import { FormLinksAdmin } from '../../components/sales/FormLinksPanel';
 import { naira, salesService } from '../../services/sales.service';
 
 /**
@@ -77,6 +78,7 @@ const PricingSettingsPage = () => {
         <Tabs value={tab} onChange={(_e, v) => setTab(v)} sx={{ mb: 2 }}>
           <Tab value="config" label="Pricing configuration" />
           <Tab value="team" label="Sales team" />
+          <Tab value="links" label="Form links" />
         </Tabs>
 
         {tab === 'config' && (config.isLoading || !eff ? <CircularProgress /> : (
@@ -148,6 +150,8 @@ const PricingSettingsPage = () => {
             </Grid>
           </Grid>
         ))}
+
+        {tab === 'links' && <FormLinksAdmin team={team.data?.team ?? []} />}
 
         {tab === 'team' && (
           <Stack spacing={2}>

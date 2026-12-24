@@ -592,7 +592,7 @@ export const UsersSettingsPage = () => {
         <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" mb={3}>
           <Box>
             <Typography variant="caption">Staff & access</Typography>
-            <Typography variant="h2" sx={{ fontFamily: '"Cormorant Garamond", serif' }}>
+            <Typography variant="h2" sx={{ fontFamily: '"Inter", sans-serif' }}>
               Users
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 540, mt: 0.5 }}>
@@ -636,7 +636,7 @@ export const UsersSettingsPage = () => {
               <Box sx={{ width: 6, alignSelf: 'stretch', borderRadius: 99, bgcolor: tile.color }} />
               <Box>
                 <Typography variant="caption">{tile.label}</Typography>
-                <Typography variant="h4" sx={{ fontFamily: '"Cormorant Garamond", serif' }}>
+                <Typography variant="h4" sx={{ fontFamily: '"Inter", sans-serif' }}>
                   {tile.value}
                 </Typography>
               </Box>

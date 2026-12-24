@@ -2,106 +2,126 @@ import { PaletteMode } from '@mui/material';
 import { alpha, createTheme, darken, getContrastRatio, lighten, ThemeOptions } from '@mui/material/styles';
 
 // =====================================================================
-// HotelOpX Brand System (v2) — shared across web, mobile, desktop
+// HotelOpX Brand System (v3) — the 2026 redesign (Figma "HotelOpX")
 // =====================================================================
 //
-// Design intent: a premium PMS that feels both at-home in a 5-star
-// hotel lobby AND in a back-office on a slow connection in Lagos.
-// - Deep navy primary  → trust, enterprise, hospitality
-// - Refined gold       → signature accent (CTAs, focus, premium chips)
-// - Emerald success    → live status, sync-OK, payments
-// - Wine error         → variance, voids, locked accounts
-// - Warm parchment bg  → low-fatigue for 8-hour shifts
+// - Burnt orange (#B23A00) is the default brand: sidebar, primary buttons,
+//   highlight KPI cards. A business's own colour (Settings → Branding)
+//   replaces it, exactly as before.
+// - Neutral zinc greys for text and borders; a light grey page (#F6F6F6)
+//   behind flat white cards with a 1px border and 12px corners.
+// - Inter for everything. JetBrains Mono stays for codes (.mono).
+// - Dark mode: slate page and sidebar, navy KPI cards and table headers,
+//   amber for the active navigation item.
 //
-// Typography pairing:
-// - Cormorant Garamond → display headings (h1–h3) — luxury hotel feel
-// - Inter              → UI / body (already loaded)
-// - JetBrains Mono     → usercodes, order numbers, references
-//
-// All tokens are exported as `brand` so plain CSS / Ionic can read them.
+// Older token names (navy, gold, parchment…) are kept so existing imports
+// compile; they now carry the new palette.
 
-export const brand = {
-  ink: '#0F1B23',
-  inkSoft: '#1C2A33',
-  navy: '#0F2A44',
-  navyTint: '#1B4A78',
-  smoke: '#5A6A73',
-  smokeSoft: '#94A1A8',
-  gold: '#C49355',
-  goldLight: '#E0B879',
-  goldDark: '#9C7236',
-  emerald: '#16876A',
-  emeraldLight: '#3DAA8C',
-  emeraldDark: '#0D5E48',
-  amber: '#E1A33B',
-  wine: '#B14040',
-  wineLight: '#D26F6F',
-  parchment: '#F7F3EA',
-  parchmentSoft: '#FBF8F1',
-  cream: '#FFFCF6',
-  surfaceDark: '#0E1418',
-  surfaceDarkRaised: '#161E24',
-  divider: 'rgba(15, 27, 35, 0.08)',
-  dividerDark: 'rgba(246, 242, 234, 0.10)',
-
-  // --- Part 5 premium surface system -------------------------------------
-  // The old light theme painted background AND paper pure #FFFFFF, so white
-  // cards vanished into a white page. These tokens create explicit layers:
-  //   page (tinted) < card (near-white) < navy nav/header anchors.
-  deepNavy: '#0B2239',
-  navyMid: '#153E63',
-  indigo: '#243B8F',
-  primaryBlue: '#2563EB',
-  goldAccent: '#D9A441',
-  goldAccentLight: '#E7C06A',
-  /** Page background — cool blue-grey, never pure white. */
-  pageLight: '#F4F7FA',
-  /** Card surface — near-white so it lifts off the tinted page. */
-  cardLight: '#FFFFFF',
-  cardLightAlt: '#F8FAFC',
-  pageDark: '#081522',
-  cardDark: '#0F2235',
-  cardDarkRaised: '#122B42'
+const tokens = {
+  orange: '#B23A00',
+  orangeBright: '#FF6013',
+  textPrimary: '#18181B',
+  textSecondary: '#52525B',
+  textMuted: '#8D8D98',
+  border: '#ECECEF',
+  subtle: '#F1F1F3',
+  hover: '#F6F6F7',
+  page: '#F6F6F6',
+  inkButton: '#2F2F2F',
+  green: '#17A06F',
+  greenSoft: '#DFFFF4',
+  red: '#D6504B',
+  redSoft: '#FCE9E8',
+  blue: '#3B82F6',
+  blueSoft: '#E4EEFE',
+  amber: '#E8A317',
+  amberText: '#9A6B06',
+  amberSoft: '#FCF1D6',
+  orangeSoft: '#FDEBD9',
+  violet: '#6941C6',
+  violetSoft: '#F9F5FF',
+  // Dark mode
+  darkPage: '#1B2530',
+  darkCard: '#1F2A36',
+  darkCardRaised: '#243241',
+  darkNavy: '#13223A',
+  darkTableHead: '#0F2A44',
+  darkText: '#F4F5F7',
+  darkTextSecondary: '#B6BDC6',
+  darkTextMuted: '#8A939E'
 } as const;
 
-/** Gradients used for navigation surfaces and premium KPI cards. */
+export const designTokens = tokens;
+
+export const brand = {
+  ink: tokens.textPrimary,
+  inkSoft: '#27272A',
+  navy: tokens.orange,
+  navyTint: tokens.orangeBright,
+  smoke: tokens.textSecondary,
+  smokeSoft: tokens.textMuted,
+  gold: tokens.amber,
+  goldLight: tokens.amberSoft,
+  goldDark: tokens.amberText,
+  emerald: tokens.green,
+  emeraldLight: '#3DBB8E',
+  emeraldDark: '#0F7550',
+  amber: tokens.amber,
+  wine: tokens.red,
+  wineLight: '#E57D79',
+  parchment: tokens.page,
+  parchmentSoft: tokens.hover,
+  cream: '#FFFFFF',
+  surfaceDark: tokens.darkPage,
+  surfaceDarkRaised: tokens.darkCard,
+  divider: tokens.border,
+  dividerDark: 'rgba(255, 255, 255, 0.08)',
+  deepNavy: tokens.darkTableHead,
+  navyMid: tokens.darkNavy,
+  indigo: tokens.violet,
+  primaryBlue: tokens.blue,
+  goldAccent: tokens.amber,
+  goldAccentLight: tokens.amberSoft,
+  pageLight: tokens.page,
+  cardLight: '#FFFFFF',
+  cardLightAlt: tokens.hover,
+  pageDark: tokens.darkPage,
+  cardDark: tokens.darkCard,
+  cardDarkRaised: tokens.darkCardRaised
+} as const;
+
+/** The highlight-card gradient from the design: brand colour into a brighter tone. */
+const brandGradient = (base: string, bright: string) => `linear-gradient(133deg, ${base} 32.6%, ${bright} 166.5%)`;
+
 export const gradients = {
-  header: 'linear-gradient(135deg, #0B2239 0%, #153E63 100%)',
-  sidebar: 'linear-gradient(180deg, #0B2239 0%, #102F4F 100%)',
-  premiumBlue: 'linear-gradient(135deg, #153E63 0%, #243B8F 100%)',
-  accent: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)',
-  card: 'linear-gradient(135deg, #FFFFFF 0%, #F7F9FC 100%)',
-  cardCool: 'linear-gradient(135deg, #F8FAFC 0%, #EEF4FA 100%)'
+  header: brandGradient(tokens.orange, tokens.orangeBright),
+  sidebar: tokens.orange,
+  premiumBlue: brandGradient(tokens.orange, tokens.orangeBright),
+  accent: brandGradient(tokens.orange, tokens.orangeBright),
+  card: '#FFFFFF',
+  cardCool: tokens.hover
 } as const;
 
 const shadows = [
   'none',
-  '0 6px 18px rgba(15, 27, 35, 0.04)',
-  '0 10px 24px rgba(15, 27, 35, 0.06)',
-  '0 14px 32px rgba(15, 27, 35, 0.08)',
-  '0 20px 44px rgba(15, 27, 35, 0.10)',
-  ...Array(20).fill('0 28px 60px rgba(15, 27, 35, 0.12)')
+  '0 1px 2px rgba(16, 24, 40, 0.04)',
+  '0 2px 6px rgba(16, 24, 40, 0.06)',
+  '0 6px 16px rgba(16, 24, 40, 0.08)',
+  '0 12px 28px rgba(16, 24, 40, 0.10)',
+  ...Array(20).fill('0 20px 44px rgba(16, 24, 40, 0.12)')
 ] as unknown as ThemeOptions['shadows'];
 
 /** A business's own colours (#RRGGBB), from Settings → Branding. */
 export type BrandColors = { primary?: string | null; accent?: string | null };
 
-/**
- * Keeps a business colour usable behind white text: a pale pick is darkened
- * until it reads, so a hotel choosing a light theme colour still gets a
- * legible sidebar and buttons.
- */
+/** Keeps a business colour usable behind white text (sidebar, buttons). */
 const readableOnWhiteText = (color: string) => {
   let out = color;
   for (let i = 0; i < 6 && getContrastRatio(out, '#FFFFFF') < 4.5; i += 1) out = darken(out, 0.15);
   return out;
 };
 
-/**
- * The brand colour as text on a dark surface: lightened until it reads at
- * WCAG AA (4.5:1). Navy text, links and text/outlined buttons were close to
- * invisible in dark mode; filled buttons keep their navy fill.
- */
+/** The brand colour as text on a dark surface, lightened until it reads (WCAG AA). */
 const readableOnDark = (color: string, surface: string) => {
   let out = color;
   for (let i = 0; i < 10 && getContrastRatio(out, surface) < 4.5; i += 1) out = lighten(out, 0.18);
@@ -110,559 +130,316 @@ const readableOnDark = (color: string, surface: string) => {
 
 export const createAppTheme = (mode: PaletteMode, colors: BrandColors = {}) => {
   const isDark = mode === 'dark';
-  const navy = colors.primary ? readableOnWhiteText(colors.primary) : brand.navy;
-  const navyTint = colors.primary ? lighten(navy, 0.2) : brand.navyTint;
-  const gold = colors.accent || brand.gold;
-  const goldLight = colors.accent ? lighten(colors.accent, 0.25) : brand.goldLight;
-  const goldDark = colors.accent ? darken(colors.accent, 0.2) : brand.goldDark;
+  const custom = Boolean(colors.primary);
+  const base = custom ? readableOnWhiteText(colors.primary as string) : tokens.orange;
+  const bright = custom ? lighten(base, 0.35) : tokens.orangeBright;
+  const accent = colors.accent || tokens.amber;
+  const accentSoft = colors.accent ? lighten(colors.accent, 0.82) : tokens.amberSoft;
+  const accentDark = colors.accent ? darken(colors.accent, 0.35) : tokens.amberText;
+
+  const text = isDark
+    ? { primary: tokens.darkText, secondary: tokens.darkTextSecondary, disabled: tokens.darkTextMuted }
+    : { primary: tokens.textPrimary, secondary: tokens.textSecondary, disabled: tokens.textMuted };
+  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : tokens.border;
+  const paper = isDark ? tokens.darkCard : '#FFFFFF';
+  const primaryOnSurface = isDark ? readableOnDark(base, tokens.darkCard) : base;
 
   const palette = {
     mode,
-    primary: isDark
-      ? {
-          main: readableOnDark(navyTint, brand.cardDark),
-          light: lighten(readableOnDark(navyTint, brand.cardDark), 0.2),
-          dark: navy,
-          contrastText: brand.ink
-        }
-      : {
-          main: navy,
-          light: navyTint,
-          dark: '#091B2E',
-          contrastText: '#FFFFFF'
-        },
+    primary: {
+      main: primaryOnSurface,
+      light: bright,
+      dark: darken(base, 0.2),
+      contrastText: isDark && getContrastRatio(primaryOnSurface, '#FFFFFF') < 4.5 ? tokens.textPrimary : '#FFFFFF'
+    },
     secondary: {
-      main: gold,
-      light: goldLight,
-      dark: goldDark,
-      contrastText: brand.ink
+      main: accent,
+      light: accentSoft,
+      dark: accentDark,
+      contrastText: tokens.textPrimary
     },
-    // Status colours are mode-aware. The light-mode wine red only reaches
-    // 2.83:1 on the dark card surface, below the WCAG 3:1 minimum, so dark
-    // mode uses the lighter variants (error 4.80:1, success 5.63:1).
-    success: {
-      main: isDark ? brand.emeraldLight : brand.emerald,
-      light: brand.emeraldLight,
-      dark: brand.emeraldDark,
-      contrastText: isDark ? brand.ink : '#FFFFFF'
-    },
-    info: {
-      main: navyTint,
-      light: '#3F70A1',
-      dark: '#0F3556',
-      contrastText: '#FFFFFF'
-    },
-    warning: {
-      // Light mode needs a darker amber: the brand amber is only 2.21:1 on a
-      // white card, below the 3:1 minimum. Dark mode keeps the brighter tone,
-      // which reads at 7.31:1 on the dark surface.
-      main: isDark ? brand.amber : '#B57A12',
-      light: '#EFC066',
-      dark: '#A77519',
-      contrastText: brand.ink
-    },
-    error: {
-      main: isDark ? brand.wineLight : brand.wine,
-      light: brand.wineLight,
-      dark: '#7F2727',
-      contrastText: isDark ? brand.ink : '#FFFFFF'
-    },
-    background: isDark
-      ? {
-          default: brand.pageDark,
-          paper: brand.cardDark
-        }
-      : {
-          // Tinted page behind near-white cards, so surfaces read as layers
-          // rather than dissolving into one another.
-          default: brand.pageLight,
-          paper: brand.cardLight
-        },
-    text: isDark
-      ? {
-          primary: '#F6F2EA',
-          secondary: '#C7CFD4',
-          disabled: '#8D979F'
-        }
-      : {
-          primary: brand.ink,
-          secondary: brand.smoke,
-          disabled: brand.smokeSoft
-        },
-    divider: isDark ? brand.dividerDark : brand.divider,
+    success: { main: tokens.green, light: '#3DBB8E', dark: '#0F7550', contrastText: '#FFFFFF' },
+    info: { main: tokens.blue, light: '#7AA9F8', dark: '#1D4ED8', contrastText: '#FFFFFF' },
+    // Amber is too light for text on white; light mode uses the darker tone.
+    warning: { main: isDark ? tokens.amber : '#B57A12', light: '#F2C462', dark: tokens.amberText, contrastText: tokens.textPrimary },
+    // The design's red (#D6504B) is 4.1:1 behind white text; a touch darker reaches AA.
+    // Dark mode uses the light red with dark text (6.4:1).
+    error: { main: isDark ? '#E57D79' : '#C8443F', light: '#E57D79', dark: '#A8332F', contrastText: isDark ? tokens.textPrimary : '#FFFFFF' },
+    background: { default: isDark ? tokens.darkPage : tokens.page, paper },
+    text,
+    divider: border,
     /*
-     * Card and sidebar tokens. Every card on every page reads these, and the
-     * sidebar reads `sidebar`, so a change of business colour or of light/dark
-     * mode repaints both together; no card keeps a colour of its own.
+     * Card and sidebar tokens. Every card reads `card`, the sidebar reads
+     * `sidebar`, so a change of business colour or of mode repaints both.
      */
     card: isDark
       ? {
-          bg: brand.cardDark,
-          border: alpha('#FFFFFF', 0.07),
-          shadow: '0 10px 30px rgba(0,0,0,0.16)',
-          header: '#F6F2EA',
-          body: '#C7CFD4',
-          accent: gold,
+          bg: tokens.darkCard,
+          border,
+          shadow: 'none',
+          header: tokens.darkText,
+          body: tokens.darkTextSecondary,
+          accent,
           hover: alpha('#FFFFFF', 0.04),
           muted: alpha('#FFFFFF', 0.05)
         }
       : {
-          bg: brand.cardLight,
-          border: alpha(navy, 0.1),
-          shadow: `0 8px 30px ${alpha(navy, 0.06)}`,
-          header: brand.ink,
-          body: brand.smoke,
-          accent: gold,
-          hover: alpha(navy, 0.035),
-          muted: alpha(navy, 0.05)
+          bg: '#FFFFFF',
+          border: tokens.border,
+          shadow: 'none',
+          header: tokens.textPrimary,
+          body: tokens.textSecondary,
+          accent,
+          hover: tokens.hover,
+          muted: tokens.subtle
         },
-    sidebar: {
-      bg: isDark ? '#111A22' : navy,
-      /** The hero banner shares the sidebar's colour, so the two always match. */
-      hero: isDark
-        ? `linear-gradient(135deg, ${darken(navy, 0.25)} 0%, ${darken(navyTint, 0.2)} 100%)`
-        : `linear-gradient(135deg, ${navy} 0%, ${navyTint} 100%)`,
-      text: '#F8F4EC',
-      textMuted: alpha('#F8F4EC', 0.62),
-      overlay: alpha('#FFFFFF', 0.09),
-      overlayBorder: alpha('#FFFFFF', 0.1)
-    }
+    sidebar: isDark
+      ? {
+          bg: tokens.darkPage,
+          hero: tokens.darkNavy,
+          text: '#D4D8DD',
+          textMuted: alpha('#D4D8DD', 0.6),
+          overlay: alpha('#FFFFFF', 0.06),
+          overlayBorder: alpha('#FFFFFF', 0.1),
+          activeBg: accent,
+          activeText: tokens.textPrimary,
+          section: alpha('#D4D8DD', 0.7)
+        }
+      : {
+          bg: base,
+          hero: brandGradient(base, bright),
+          text: tokens.border,
+          textMuted: alpha('#FFFFFF', 0.72),
+          overlay: alpha('#FFFFFF', 0.12),
+          overlayBorder: alpha('#FFFFFF', 0.18),
+          activeBg: tokens.subtle,
+          activeText: tokens.textPrimary,
+          section: '#D0D0D0'
+        }
   } as ThemeOptions['palette'];
+
+  const inputBorder = isDark ? alpha('#FFFFFF', 0.12) : '#E4E4E7';
 
   return createTheme({
     palette,
     typography: {
       fontFamily: '"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif',
-      h1: {
-        fontFamily: '"Cormorant Garamond", "Playfair Display", serif',
-        fontWeight: 700,
-        fontSize: '3rem',
-        lineHeight: 1.0,
-        letterSpacing: '-0.02em'
-      },
-      h2: {
-        fontFamily: '"Cormorant Garamond", "Playfair Display", serif',
-        fontWeight: 700,
-        fontSize: '2.4rem',
-        lineHeight: 1.05,
-        letterSpacing: '-0.015em'
-      },
-      h3: {
-        fontFamily: '"Cormorant Garamond", "Playfair Display", serif',
-        fontWeight: 700,
-        fontSize: '1.85rem',
-        lineHeight: 1.1
-      },
-      h4: {
-        fontWeight: 700,
-        fontSize: '1.45rem',
-        lineHeight: 1.2,
-        letterSpacing: '-0.01em'
-      },
-      h5: {
-        fontWeight: 700,
-        fontSize: '1.15rem',
-        letterSpacing: '-0.005em'
-      },
-      h6: {
-        fontWeight: 700,
-        fontSize: '0.98rem',
-        letterSpacing: '-0.005em'
-      },
-      subtitle1: {
-        fontSize: '0.98rem',
-        fontWeight: 500,
-        color: palette?.text?.secondary
-      },
-      subtitle2: {
-        fontSize: '0.86rem',
-        fontWeight: 600,
-        letterSpacing: '0.02em',
-        textTransform: 'uppercase'
-      },
-      body1: {
-        fontSize: '0.95rem',
-        lineHeight: 1.6
-      },
-      body2: {
-        fontSize: '0.875rem',
-        lineHeight: 1.55
-      },
-      caption: {
-        fontSize: '0.74rem',
-        fontWeight: 500,
-        letterSpacing: '0.04em',
-        textTransform: 'uppercase',
-        color: palette?.text?.secondary
-      },
-      button: {
-        textTransform: 'none',
-        fontWeight: 600,
-        letterSpacing: '-0.005em'
-      },
-      overline: {
-        fontFamily: '"JetBrains Mono", "SF Mono", ui-monospace, monospace',
-        fontWeight: 600,
-        fontSize: '0.7rem',
-        letterSpacing: '0.12em'
-      }
+      h1: { fontWeight: 600, fontSize: '2.5rem', lineHeight: 1.15, letterSpacing: '-0.02em' },
+      h2: { fontWeight: 600, fontSize: '2rem', lineHeight: 1.2, letterSpacing: '-0.015em' },
+      h3: { fontWeight: 600, fontSize: '1.75rem', lineHeight: 1.25, letterSpacing: '-0.01em' },
+      h4: { fontWeight: 600, fontSize: '1.75rem', lineHeight: '36px', letterSpacing: '-0.01em' },
+      h5: { fontWeight: 600, fontSize: '1.25rem', lineHeight: 1.4 },
+      h6: { fontWeight: 600, fontSize: '1rem', lineHeight: '24px' },
+      subtitle1: { fontSize: '1rem', fontWeight: 500, lineHeight: '24px' },
+      subtitle2: { fontSize: '0.875rem', fontWeight: 600, lineHeight: '20px' },
+      body1: { fontSize: '0.875rem', lineHeight: '20px' },
+      body2: { fontSize: '0.8125rem', lineHeight: '18px' },
+      caption: { fontSize: '0.75rem', fontWeight: 400, lineHeight: '16px', color: text.secondary },
+      button: { textTransform: 'none', fontWeight: 500, fontSize: '0.875rem' },
+      overline: { fontSize: '0.6875rem', fontWeight: 500, lineHeight: '16px', letterSpacing: '0.06em', textTransform: 'uppercase' }
     },
-    shape: {
-      borderRadius: 10
-    },
+    shape: { borderRadius: 10 },
     shadows,
     components: {
       MuiCssBaseline: {
         styleOverrides: {
           ':root': {
             colorScheme: mode,
-            // Brand tokens exposed as CSS variables — picked up by raw CSS / Ionic
-            '--hox-navy': navy,
-            '--hox-navy-tint': navyTint,
-            '--hox-gold': gold,
-            '--hox-gold-light': goldLight,
-            '--hox-emerald': brand.emerald,
-            '--hox-amber': brand.amber,
-            '--hox-wine': brand.wine,
-            '--hox-ink': brand.ink,
-            '--hox-smoke': brand.smoke,
-            '--hox-parchment': brand.parchment,
-            '--hox-cream': brand.cream
+            '--hox-primary': base,
+            '--hox-primary-bright': bright,
+            '--hox-navy': base,
+            '--hox-navy-tint': bright,
+            '--hox-gold': accent,
+            '--hox-gold-light': accentSoft,
+            '--hox-emerald': tokens.green,
+            '--hox-amber': tokens.amber,
+            '--hox-wine': tokens.red,
+            '--hox-ink': tokens.textPrimary,
+            '--hox-smoke': tokens.textSecondary,
+            '--hox-parchment': tokens.page,
+            '--hox-cream': '#FFFFFF'
           },
           body: {
-            background: isDark ? brand.surfaceDark : '#FFFFFF',
-            color: palette?.text?.primary,
-            fontFeatureSettings: '"ss01", "cv11"'
+            background: isDark ? tokens.darkPage : tokens.page,
+            color: text.primary,
+            fontFeatureSettings: '"cv11"'
           },
           '#root': { minHeight: '100vh' },
           '*::-webkit-scrollbar': { width: 9, height: 9 },
-          '*::-webkit-scrollbar-thumb': {
-            background: isDark ? alpha('#F6F2EA', 0.14) : alpha(brand.ink, 0.14),
-            borderRadius: 10
-          },
-          '*::-webkit-scrollbar-thumb:hover': {
-            background: isDark ? alpha('#F6F2EA', 0.22) : alpha(brand.ink, 0.22)
-          },
-          '.mono': {
-            fontFamily: '"JetBrains Mono", "SF Mono", ui-monospace, monospace',
-            letterSpacing: '0.03em'
-          }
+          '*::-webkit-scrollbar-thumb': { background: isDark ? alpha('#FFFFFF', 0.14) : alpha(tokens.textPrimary, 0.14), borderRadius: 10 },
+          '*::-webkit-scrollbar-thumb:hover': { background: isDark ? alpha('#FFFFFF', 0.22) : alpha(tokens.textPrimary, 0.22) },
+          '.mono': { fontFamily: '"JetBrains Mono", "SF Mono", ui-monospace, monospace', letterSpacing: '0.03em' }
         }
       },
       MuiPaper: {
         styleOverrides: {
-          // Applied globally so all ~138 <Paper> instances pick up the premium
-          // radius and border without touching 41 files. Deliberately sets no
-          // padding: Paper also backs table containers, dialogs, and menus,
-          // where forced padding would break the layout.
-          root: {
-            backgroundImage: 'none',
-            color: palette?.text?.primary,
-            borderRadius: 14,
-            transition: 'box-shadow 200ms ease, transform 200ms ease'
-          },
-          outlined: {
-            borderColor: isDark ? brand.dividerDark : brand.divider,
-            boxShadow: isDark
-              ? '0 8px 30px rgba(0, 0, 0, 0.24)'
-              : '0 8px 30px rgba(15, 34, 57, 0.06)'
-          }
+          root: { backgroundImage: 'none', color: text.primary, borderRadius: 12 },
+          outlined: { borderColor: border, boxShadow: 'none' },
+          elevation1: { boxShadow: 'none', border: `1px solid ${border}` }
         }
       },
       MuiCard: {
         styleOverrides: {
-          root: {
-            borderRadius: 14,
-            border: `1px solid ${(palette as { card: { border: string } }).card.border}`,
-            background: (palette as { card: { bg: string } }).card.bg,
-            color: palette?.text?.primary,
-            boxShadow: (palette as { card: { shadow: string } }).card.shadow
-          }
+          root: { borderRadius: 12, border: `1px solid ${border}`, background: paper, color: text.primary, boxShadow: 'none' }
         }
       },
       MuiButton: {
+        defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: {
-            borderRadius: 10,
-            paddingInline: 18,
-            minHeight: 42,
-            fontSize: '0.9rem'
-          },
-          contained: {
-            boxShadow: isDark
-              ? '0 12px 24px rgba(0, 0, 0, 0.28)'
-              : '0 14px 28px rgba(15, 42, 68, 0.18)',
-            '&:hover': {
-              boxShadow: isDark
-                ? '0 18px 32px rgba(0, 0, 0, 0.36)'
-                : '0 20px 36px rgba(15, 42, 68, 0.24)'
-            }
-          },
+          root: { borderRadius: 10, paddingInline: 16, minHeight: 40, fontWeight: 500 },
+          sizeSmall: { minHeight: 32, paddingInline: 12, fontSize: '0.8125rem' },
+          contained: { boxShadow: 'none', '&:hover': { boxShadow: 'none' }, '&.Mui-disabled': { opacity: 0.45 } },
           containedPrimary: {
-            background: `linear-gradient(135deg, ${navy} 0%, ${navyTint} 100%)`,
-            // Stated explicitly rather than inherited. The `background`
-            // shorthand below outranks the grey background-color MUI applies
-            // when disabled, so without this the button kept its blue fill
-            // while the label turned near-black — unreadable, and the reason
-            // "Choose CSV file", "Turn on Two Factor" and the various "Add
-            // Item" buttons looked broken before anything was filled in.
+            backgroundColor: base,
             color: '#FFFFFF',
-            '&:hover': {
-              background: `linear-gradient(135deg, ${navyTint} 0%, #2E5C8E 100%)`
-            },
-            '&.Mui-disabled': {
-              // Keep the fill and the white label, and signal "not yet" through
-              // opacity instead. Returns to full strength once the form is valid.
-              background: `linear-gradient(135deg, ${navy} 0%, ${navyTint} 100%)`,
-              color: '#FFFFFF',
-              opacity: 0.45,
-              boxShadow: 'none'
-            }
+            '&:hover': { backgroundColor: darken(base, 0.12) },
+            '&.Mui-disabled': { backgroundColor: base, color: '#FFFFFF' }
           },
+          // The design's dark neutral button ("Refresh"); white in dark mode.
           containedSecondary: {
-            background: `linear-gradient(135deg, ${gold} 0%, ${goldLight} 100%)`,
-            color: brand.ink,
-            '&:hover': {
-              background: `linear-gradient(135deg, ${goldDark} 0%, ${gold} 100%)`
-            },
-            '&.Mui-disabled': {
-              background: `linear-gradient(135deg, ${gold} 0%, ${goldLight} 100%)`,
-              color: brand.ink,
-              opacity: 0.45,
-              boxShadow: 'none'
-            }
+            backgroundColor: isDark ? '#FFFFFF' : tokens.inkButton,
+            color: isDark ? tokens.textPrimary : '#FFFFFF',
+            '&:hover': { backgroundColor: isDark ? '#E4E4E7' : '#18181B' },
+            '&.Mui-disabled': { backgroundColor: isDark ? '#FFFFFF' : tokens.inkButton, color: isDark ? tokens.textPrimary : '#FFFFFF' }
           },
-          containedSuccess: {
-            background: `linear-gradient(135deg, ${brand.emerald} 0%, ${brand.emeraldLight} 100%)`,
-            // Same reasoning as containedPrimary: the gradient shorthand
-            // survives the disabled state, so the label must be pinned too.
-            color: '#FFFFFF',
-            '&:hover': {
-              background: `linear-gradient(135deg, ${brand.emeraldDark} 0%, ${brand.emerald} 100%)`
-            },
-            '&.Mui-disabled': {
-              background: `linear-gradient(135deg, ${brand.emerald} 0%, ${brand.emeraldLight} 100%)`,
-              color: '#FFFFFF',
-              opacity: 0.45,
-              boxShadow: 'none'
-            }
-          },
-          // Variants without a gradient override resolve contrastText correctly;
-          // they need only the shared disabled treatment.
-          containedError: { '&.Mui-disabled': { opacity: 0.45, boxShadow: 'none' } },
-          containedInfo: { '&.Mui-disabled': { opacity: 0.45, boxShadow: 'none' } },
-          // Outlined buttons keep their own colour (Cancel in red stays red);
-          // primary ones use the text colour so they read in both modes.
+          containedSuccess: { color: '#FFFFFF', '&.Mui-disabled': { backgroundColor: tokens.green, color: '#FFFFFF' } },
+          containedError: { '&.Mui-disabled': { backgroundColor: isDark ? '#E57D79' : '#C8443F', color: isDark ? tokens.textPrimary : '#FFFFFF' } },
+          containedInfo: { '&.Mui-disabled': { backgroundColor: tokens.blue, color: '#FFFFFF' } },
+          // Outlined buttons are neutral (white, grey border) unless given a status colour.
           outlined: ({ ownerState }: { ownerState: { color?: string } }) => ({
             color:
               ownerState?.color && !['primary', 'inherit'].includes(ownerState.color)
-                ? (palette as Record<string, { main?: string }>)?.[ownerState.color]?.main ?? palette?.text?.primary
-                : palette?.text?.primary,
-            borderColor: isDark ? alpha('#F6F2EA', 0.16) : alpha(brand.ink, 0.14),
-            backgroundColor: alpha(palette?.background?.paper || '#ffffff', isDark ? 0.6 : 0.6),
-            '&:hover': {
-              borderColor: isDark ? alpha('#F6F2EA', 0.28) : alpha(brand.ink, 0.24),
-              backgroundColor: alpha(palette?.background?.paper || '#ffffff', isDark ? 0.85 : 0.9)
-            }
+                ? (palette as Record<string, { main?: string }>)?.[ownerState.color]?.main ?? text.primary
+                : text.primary,
+            borderColor: isDark ? alpha('#FFFFFF', 0.14) : tokens.border,
+            backgroundColor: paper,
+            '&:hover': { borderColor: isDark ? alpha('#FFFFFF', 0.26) : '#D4D4D8', backgroundColor: isDark ? tokens.darkCardRaised : tokens.hover }
           })
         }
       },
       MuiChip: {
         styleOverrides: {
           root: ({ ownerState }) => ({
-            borderRadius: 8,
-            fontWeight: 600,
-            fontSize: '0.78rem',
-            color: palette?.text?.primary,
+            borderRadius: 999,
+            fontWeight: 500,
+            fontSize: '0.75rem',
+            color: text.secondary,
             '& .MuiChip-icon': { color: 'inherit' },
-            // Filled chips are soft tints with a coloured label; the label is
-            // dark on light surfaces and light on dark ones, so every status
-            // chip stays readable in both modes.
-            ...(ownerState?.variant === 'filled' && ownerState?.color && ownerState.color !== 'default' && (() => {
-              const tint: Record<string, { base: string; light: string; dark: string }> = {
-                success: { base: brand.emerald, light: brand.emeraldLight, dark: brand.emeraldDark },
-                warning: { base: brand.amber, light: '#EFC066', dark: '#8C5C12' },
-                error: { base: brand.wine, light: brand.wineLight, dark: '#7F2727' },
-                info: { base: navyTint, light: '#9DBCE0', dark: '#0F3556' },
-                primary: { base: navyTint, light: '#9DBCE0', dark: navy },
-                secondary: { base: gold, light: goldLight, dark: goldDark }
+            ...(ownerState?.variant === 'outlined' && (!ownerState?.color || ownerState.color === 'default')
+              ? { borderColor: border, backgroundColor: paper }
+              : {}),
+            ...(ownerState?.variant === 'filled' && (!ownerState?.color || ownerState.color === 'default')
+              ? { backgroundColor: isDark ? alpha('#FFFFFF', 0.08) : tokens.subtle, color: text.primary }
+              : {}),
+            ...(ownerState?.color && ownerState.color !== 'default' && (() => {
+              const tint: Record<string, { fg: string; fgDark: string; bg: string }> = {
+                success: { fg: '#0F7550', fgDark: '#5FD3A6', bg: tokens.green },
+                warning: { fg: tokens.amberText, fgDark: '#F2C462', bg: tokens.amber },
+                error: { fg: '#A8332F', fgDark: '#F0A09D', bg: tokens.red },
+                info: { fg: '#1D4ED8', fgDark: '#93B8FA', bg: tokens.blue },
+                primary: { fg: darken(base, 0.1), fgDark: readableOnDark(base, tokens.darkCard), bg: base },
+                secondary: { fg: accentDark, fgDark: lighten(accent, 0.3), bg: accent }
               };
               const t = tint[ownerState.color as string];
-              return t
-                ? {
-                    backgroundColor: alpha(t.base, isDark ? 0.22 : 0.13),
-                    color: isDark ? t.light : t.dark,
-                    border: `1px solid ${alpha(t.base, isDark ? 0.4 : 0.24)}`
-                  }
-                : {};
+              if (!t) return {};
+              return ownerState.variant === 'outlined'
+                ? { color: isDark ? t.fgDark : t.fg, borderColor: alpha(t.bg, 0.6), backgroundColor: paper }
+                : { backgroundColor: alpha(t.bg, isDark ? 0.2 : 0.12), color: isDark ? t.fgDark : t.fg };
             })())
           })
         }
       },
       MuiIconButton: {
         styleOverrides: {
-          root: {
-            color: palette?.text?.secondary,
-            borderRadius: 10,
-            '&:hover': {
-              backgroundColor: isDark ? alpha('#F6F2EA', 0.06) : alpha(brand.ink, 0.05)
-            }
-          }
+          root: { color: text.secondary, borderRadius: 10, '&:hover': { backgroundColor: isDark ? alpha('#FFFFFF', 0.06) : tokens.subtle } }
         }
       },
       MuiAppBar: {
         styleOverrides: {
-          root: {
-            backgroundColor: alpha(palette?.background?.paper || '#ffffff', isDark ? 0.86 : 0.82),
-            color: palette?.text?.primary,
-            boxShadow: 'none',
-            borderBottom: `1px solid ${palette?.divider}`,
-            backdropFilter: 'blur(20px)'
-          }
+          root: { backgroundColor: isDark ? tokens.darkPage : '#FFFFFF', color: text.primary, boxShadow: 'none', borderBottom: `1px solid ${border}` }
         }
       },
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            background: isDark ? '#111A22' : navy,
-            color: '#F8F4EC',
-            borderRight: 'none'
+            background: (palette as { sidebar: { bg: string } }).sidebar.bg,
+            color: (palette as { sidebar: { text: string } }).sidebar.text,
+            borderRight: isDark ? `1px solid ${border}` : 'none'
           }
         }
       },
       MuiListItemButton: {
         styleOverrides: {
           root: {
-            borderRadius: 10,
-            paddingBlock: 10,
-            paddingInline: 14,
-            color: alpha('#F8F4EC', 0.78),
+            borderRadius: 8,
             transition: 'background-color 120ms ease, color 120ms ease',
-            '&:hover': {
-              backgroundColor: alpha('#F8F4EC', 0.06),
-              color: '#F8F4EC'
-            },
+            '&:hover': { backgroundColor: isDark ? alpha('#FFFFFF', 0.05) : tokens.hover },
             '&.Mui-selected': {
-              backgroundColor: alpha(gold, 0.18),
-              color: goldLight,
-              boxShadow: `inset 3px 0 0 0 ${gold}`,
-              '&:hover': {
-                backgroundColor: alpha(gold, 0.24)
-              }
-            },
-            '&.Mui-selected .MuiListItemIcon-root': {
-              color: goldLight
+              backgroundColor: alpha(base, isDark ? 0.22 : 0.08),
+              '&:hover': { backgroundColor: alpha(base, isDark ? 0.28 : 0.12) }
             }
           }
         }
       },
-      MuiListItemIcon: {
-        styleOverrides: {
-          root: {
-            minWidth: 38,
-            color: 'inherit'
-          }
-        }
-      },
+      MuiListItemIcon: { styleOverrides: { root: { minWidth: 36, color: 'inherit' } } },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
             borderRadius: 10,
-            backgroundColor: alpha(palette?.background?.paper || '#ffffff', isDark ? 0.82 : 0.95),
+            backgroundColor: paper,
             transition: 'border-color 120ms ease, box-shadow 120ms ease',
-            '& fieldset': {
-              borderColor: isDark ? alpha('#F6F2EA', 0.12) : alpha(brand.ink, 0.14)
-            },
-            '&:hover fieldset': {
-              borderColor: isDark ? alpha('#F6F2EA', 0.24) : alpha(brand.ink, 0.26)
-            },
-            '&.Mui-focused fieldset': {
-              borderColor: gold,
-              boxShadow: `0 0 0 4px ${alpha(gold, 0.12)}`
-            }
+            '& fieldset': { borderColor: inputBorder },
+            '&:hover fieldset': { borderColor: isDark ? alpha('#FFFFFF', 0.24) : '#D4D4D8' },
+            '&.Mui-focused fieldset': { borderColor: primaryOnSurface, borderWidth: '1px !important', boxShadow: `0 0 0 3px ${alpha(base, 0.14)}` }
           }
         }
       },
       MuiInputLabel: {
-        styleOverrides: {
-          root: {
-            color: palette?.text?.secondary,
-            fontWeight: 500,
-            '&.Mui-focused': { color: palette?.text?.primary }
-          }
-        }
+        styleOverrides: { root: { color: text.secondary, fontWeight: 500, '&.Mui-focused': { color: text.primary } } }
       },
-      MuiFormHelperText: {
-        styleOverrides: { root: { color: palette?.text?.secondary, marginLeft: 2 } }
-      },
+      MuiFormHelperText: { styleOverrides: { root: { color: text.secondary, marginLeft: 2 } } },
       MuiMenu: {
         styleOverrides: {
           paper: {
             borderRadius: 12,
-            border: `1px solid ${palette?.divider}`,
-            background: isDark ? '#1A2228' : '#FFFFFF',
-            color: palette?.text?.primary,
-            boxShadow: isDark
-              ? '0 20px 48px rgba(0, 0, 0, 0.32)'
-              : '0 20px 48px rgba(15, 27, 35, 0.12)'
+            border: `1px solid ${border}`,
+            background: isDark ? tokens.darkCardRaised : '#FFFFFF',
+            color: text.primary,
+            boxShadow: isDark ? '0 20px 48px rgba(0, 0, 0, 0.32)' : '0 12px 32px rgba(16, 24, 40, 0.10)'
           }
         }
       },
       MuiMenuItem: {
         styleOverrides: {
           root: {
-            color: palette?.text?.primary,
-            fontSize: '0.9rem',
-            '&:hover': {
-              backgroundColor: alpha(gold, 0.08)
-            }
+            color: text.primary,
+            fontSize: '0.875rem',
+            borderRadius: 6,
+            marginInline: 4,
+            '&:hover': { backgroundColor: isDark ? alpha('#FFFFFF', 0.05) : tokens.hover },
+            '&.Mui-selected': { backgroundColor: alpha(base, isDark ? 0.22 : 0.08) }
           }
         }
       },
-      MuiDialog: {
-        styleOverrides: {
-          paper: { borderRadius: 16 }
-        }
-      },
-      MuiDialogTitle: {
-        styleOverrides: {
-          root: {
-            fontFamily: '"Cormorant Garamond", serif',
-            fontWeight: 700,
-            fontSize: '1.6rem',
-            paddingBottom: 8
-          }
-        }
-      },
-      MuiDivider: {
-        styleOverrides: { root: { borderColor: palette?.divider } }
-      },
+      MuiDialog: { styleOverrides: { paper: { borderRadius: 16 } } },
+      MuiDialogTitle: { styleOverrides: { root: { fontWeight: 600, fontSize: '1.125rem', paddingBottom: 8 } } },
+      MuiDivider: { styleOverrides: { root: { borderColor: border } } },
       MuiLinearProgress: {
-        styleOverrides: {
-          root: { borderRadius: 8, overflow: 'hidden', height: 6 },
-          bar: { borderRadius: 8 }
-        }
+        styleOverrides: { root: { borderRadius: 8, overflow: 'hidden', height: 6 }, bar: { borderRadius: 8 } }
       },
       /*
-       * Table headers: a solid primary background with light text, so a
-       * pinned header stays readable while rows scroll underneath (the old
-       * 2.5% tint let the rows show through). Sticky headers sit above cards
-       * and overlays inside the table (z-index 10) and below MUI dialogs and
-       * menus (1200+), with a line separating them from the rows.
-       * Dark mode uses a deeper shade of the business colour, not the light
-       * tint used for buttons, so the header does not glare.
+       * Table headers: solid so a sticky header stays readable over rows.
+       * Light grey with secondary text in light mode, navy in dark mode.
        */
       MuiTableHead: {
         styleOverrides: {
           root: {
             '& .MuiTableCell-head': {
-              fontWeight: 700,
-              fontSize: '0.78rem',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              color: '#F8F4EC',
-              backgroundColor: isDark ? darken(navyTint, 0.25) : navy,
-              borderBottom: `2px solid ${gold}`
+              fontWeight: 600,
+              fontSize: '0.8125rem',
+              color: isDark ? '#E6EAEE' : tokens.textSecondary,
+              backgroundColor: isDark ? tokens.darkTableHead : tokens.hover,
+              borderBottom: `1px solid ${border}`
             },
             '& .MuiTableCell-head .MuiTableSortLabel-root, & .MuiTableCell-head .MuiTableSortLabel-root:hover, & .MuiTableCell-head .MuiTableSortLabel-root.Mui-active, & .MuiTableCell-head .MuiTableSortLabel-icon':
               { color: 'inherit !important' },
@@ -673,70 +450,43 @@ export const createAppTheme = (mode: PaletteMode, colors: BrandColors = {}) => {
       },
       MuiTableCell: {
         styleOverrides: {
-          root: {
-            borderColor: palette?.divider,
-            color: palette?.text?.primary
-          },
-          stickyHeader: {
-            zIndex: 10,
-            boxShadow: `0 2px 6px ${alpha('#000000', isDark ? 0.45 : 0.12)}`
-          }
+          root: { borderColor: border, color: text.primary, fontSize: '0.8125rem' },
+          stickyHeader: { zIndex: 10 }
         }
       },
-      MuiTable: {
-        defaultProps: { stickyHeader: true }
-      },
+      MuiTable: { defaultProps: { stickyHeader: true } },
       MuiTableContainer: {
         styleOverrides: {
-          root: {
-            // The container scrolls, so its header can stick at the top of it.
-            maxHeight: 'calc(100vh - 160px)',
-            '@media print': { maxHeight: 'none', overflow: 'visible' }
-          }
+          root: { maxHeight: 'calc(100vh - 160px)', '@media print': { maxHeight: 'none', overflow: 'visible' } }
         }
       },
       MuiTablePagination: {
-        styleOverrides: {
-          root: { color: palette?.text?.primary },
-          toolbar: { color: palette?.text?.secondary },
-          selectIcon: { color: palette?.text?.secondary }
-        }
+        styleOverrides: { root: { color: text.primary }, toolbar: { color: text.secondary }, selectIcon: { color: text.secondary } }
       },
-      MuiTabs: {
-        styleOverrides: {
-          indicator: {
-            backgroundColor: gold,
-            height: 3,
-            borderRadius: 3
-          }
-        }
-      },
+      MuiTabs: { styleOverrides: { indicator: { backgroundColor: primaryOnSurface, height: 2, borderRadius: 2 } } },
       MuiTab: {
         styleOverrides: {
-          root: {
-            textTransform: 'none',
-            fontWeight: 600,
-            fontSize: '0.9rem',
-            minHeight: 44,
-            '&.Mui-selected': { color: gold }
-          }
+          root: { textTransform: 'none', fontWeight: 500, fontSize: '0.875rem', minHeight: 44, color: text.secondary, '&.Mui-selected': { color: primaryOnSurface } }
         }
       },
       MuiToggleButton: {
         styleOverrides: {
           root: {
             textTransform: 'none',
-            fontWeight: 600,
+            fontWeight: 500,
             borderRadius: 10,
-            border: `1px solid ${isDark ? alpha('#F6F2EA', 0.14) : alpha(brand.ink, 0.14)}`,
+            border: `1px solid ${isDark ? alpha('#FFFFFF', 0.14) : tokens.border}`,
             '&.Mui-selected, &.Mui-selected:hover': {
-              backgroundColor: alpha(gold, isDark ? 0.24 : 0.16),
-              // Ink on a dark surface vanished; light text there.
-              color: isDark ? '#F6F2EA' : brand.ink,
-              borderColor: gold
+              backgroundColor: alpha(base, isDark ? 0.24 : 0.08),
+              color: isDark ? tokens.darkText : darken(base, 0.1),
+              borderColor: alpha(base, 0.5)
             }
           }
         }
+      },
+      MuiAlert: { styleOverrides: { root: { borderRadius: 10 } } },
+      MuiTooltip: {
+        styleOverrides: { tooltip: { backgroundColor: tokens.textPrimary, fontSize: '0.75rem', borderRadius: 6 }, arrow: { color: tokens.textPrimary } }
       }
     }
   });
@@ -744,7 +494,17 @@ export const createAppTheme = (mode: PaletteMode, colors: BrandColors = {}) => {
 
 declare module '@mui/material/styles' {
   interface CardTokens { bg: string; border: string; shadow: string; header: string; body: string; accent: string; hover: string; muted: string }
-  interface SidebarTokens { bg: string; hero: string; text: string; textMuted: string; overlay: string; overlayBorder: string }
+  interface SidebarTokens {
+    bg: string;
+    hero: string;
+    text: string;
+    textMuted: string;
+    overlay: string;
+    overlayBorder: string;
+    activeBg: string;
+    activeText: string;
+    section: string;
+  }
   interface Palette { card: CardTokens; sidebar: SidebarTokens }
   interface PaletteOptions { card?: CardTokens; sidebar?: SidebarTokens }
 }

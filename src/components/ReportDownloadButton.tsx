@@ -244,16 +244,16 @@ function ReportDownloadButton<T extends Record<string, any>>({
       color: ${gold};
       display: grid; place-items: center;
       font-weight: 700;
-      font-family: 'Cormorant Garamond', serif;
+      font-family: 'Inter', sans-serif;
     }
     .brand .name {
-      font-family: 'Cormorant Garamond', serif;
+      font-family: 'Inter', sans-serif;
       font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
     h1 {
-      font-family: 'Cormorant Garamond', serif;
+      font-family: 'Inter', sans-serif;
       font-weight: 700;
       letter-spacing: -0.01em;
       margin: 24px 0 6px;

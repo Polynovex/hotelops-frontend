@@ -22,44 +22,22 @@ interface DashboardShellProps {
  * once, here; pages that also printed their own title ended up showing it
  * twice.
  */
-const DashboardShell = ({ eyebrow, title, subtitle, actions, children }: DashboardShellProps) => (
+const DashboardShell = ({ title, subtitle, actions, children }: DashboardShellProps) => (
   <Layout>
-    <Container maxWidth="xl" sx={{ py: { xs: 3, md: 4 } }}>
+    <Container maxWidth="xl" disableGutters>
       <Stack
         direction={{ xs: 'column', md: 'row' }}
         justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', md: 'flex-end' }}
+        alignItems={{ xs: 'flex-start', md: 'center' }}
         spacing={2}
-        sx={{ mb: { xs: 3, md: 3.5 } }}
+        sx={{ mb: 3 }}
       >
         <Box>
-          <Typography
-            sx={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: '.14em',
-              textTransform: 'uppercase',
-              color: 'text.secondary',
-              mb: 0.75
-            }}
-          >
-            {eyebrow}
-          </Typography>
-          <Typography
-            variant="h2"
-            sx={{
-              fontFamily: '"Cormorant Garamond", "Playfair Display", serif',
-              fontWeight: 600,
-              fontSize: { xs: 30, sm: 36, md: 40 },
-              lineHeight: 1.08,
-              letterSpacing: '-.015em',
-              textWrap: 'balance'
-            }}
-          >
+          <Typography variant="h4" component="h1" sx={{ textWrap: 'balance' }}>
             {title}
           </Typography>
           {subtitle ? (
-            <Typography sx={{ mt: 0.75, color: 'text.secondary', maxWidth: '62ch' }}>
+            <Typography variant="body1" sx={{ mt: 0.5, color: 'text.secondary', maxWidth: '62ch' }}>
               {subtitle}
             </Typography>
           ) : null}
@@ -68,7 +46,7 @@ const DashboardShell = ({ eyebrow, title, subtitle, actions, children }: Dashboa
       </Stack>
 
       {/* One spacing scale down the page, so sections never collide or drift. */}
-      <Stack spacing={{ xs: 3, md: 3.5 }}>{children}</Stack>
+      <Stack spacing={3}>{children}</Stack>
     </Container>
   </Layout>
 );
