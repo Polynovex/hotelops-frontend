@@ -28,7 +28,9 @@ const LANDING_BY_ROLE: Record<UserRole, string> = {
   HR: '/business/hr',
   // No operational access: the HR self-service portal is what this account is
   // for.
-  SUPPORT_STAFF: '/my-hr'
+  SUPPORT_STAFF: '/my-hr',
+  // HotelOpX's own sales team: their prospects and quotes.
+  SALES: '/sales'
 };
 
 /** Falls back to the most restricted landing rather than the most privileged. */

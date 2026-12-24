@@ -1,3 +1,4 @@
+import PropertySwitcher, { useMyProperties } from './PropertySwitcher';
 import ShiftCountdown from './auth/ShiftCountdown';
 import { forgetOfflineUnlock } from '../services/offlineUnlock';
 import React, { useEffect, useState } from 'react';
@@ -104,7 +105,8 @@ type NavRole =
   | 'ACCOUNTANT'
   | 'MANAGER'
   | 'HR'
-  | 'SUPPORT_STAFF';
+  | 'SUPPORT_STAFF'
+  | 'SALES';
 
 /** A navigable destination. */
 interface NavLink {
@@ -270,6 +272,8 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
     { label: 'Demo Requests', icon: PeopleIcon, path: '/super-admin/demo-requests' },
     { label: 'Add-ons', icon: WorkspacePremium, path: '/super-admin/add-ons' },
     { label: 'Quotes & Invoices', icon: ReceiptIcon, path: '/super-admin/billing' },
+    { label: 'Sales Pipeline', icon: TrendingUpRounded, path: '/sales' },
+    { label: 'Pricing & Sales Team', icon: WorkspacePremium, path: '/super-admin/pricing' },
     { label: 'Testimonials', icon: AssessmentIcon, path: '/super-admin/testimonials' },
     { label: 'Blog', icon: ArticleIcon, path: '/super-admin/blog' },
     { label: 'Website Metrics', icon: AssessmentIcon, path: '/super-admin/metrics' },
@@ -308,6 +312,11 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   SUPPORT_STAFF: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/staff/home' },
     staffHub()
+  ],
+  /** HotelOpX salespeople and partners: their prospects, the profiling form and quotes. */
+  SALES: [
+    { label: 'My Pipeline', icon: TrendingUpRounded, path: '/sales' },
+    { label: 'New Profile', icon: AssessmentIcon, path: '/sales/new' }
   ],
   RECEPTION: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/reception/dashboard', module: 'pms' },
@@ -594,7 +603,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     // through to the fallback and were shown the owner's menu.
     FRONT_OFFICE: 'RECEPTION',
     HR: 'HR',
-    SUPPORT_STAFF: 'SUPPORT_STAFF'
+    SUPPORT_STAFF: 'SUPPORT_STAFF',
+    SALES: 'SALES'
   };
 
   /**
@@ -656,6 +666,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
    * a group whose every child is gated away disappears rather than leaving an
    * empty heading behind.
    */
+  const { data: myProperties } = useMyProperties(normalizedRole !== 'SUPER_ADMIN' && normalizedRole !== 'SALES');
   const menuItems = (navigationConfig[role] || []).reduce<NavItem[]>((acc, item) => {
     if (isGroup(item)) {
       const children = item.children.filter(
@@ -712,6 +723,25 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   if (hrChildren.length > 0 && !alreadyHasHr) {
     menuItems.push({ label: 'HR', icon: BadgeRounded, children: hrChildren });
+  }
+
+  /**
+   * Multi-property: the Group menu, for the owner and regional managers, and
+   * Properties for the owner (who adds and staffs properties) and each
+   * property's admin (who runs its roster). The server decides who may see
+   * what; this only offers the way there.
+   */
+  const multi = (myProperties?.properties?.length ?? 0) > 1;
+  const groupChildren = [
+    multi && myProperties?.groupAccess && { label: 'Group Overview', icon: DashboardIcon, path: '/business/group' },
+    multi && myProperties?.groupAccess && { label: 'Group Finance', icon: AssessmentIcon, path: '/business/group/finance' },
+    multi && myProperties?.groupAccess && { label: 'Group Payroll', icon: ReceiptIcon, path: '/business/group/payroll' },
+    multi && myProperties?.groupAccess && { label: 'Stock Transfer', icon: ReceiptIcon, path: '/business/group/transfer' },
+    multi && { label: 'Guests Across Properties', icon: PeopleIcon, path: '/business/group/guests' },
+    (role === 'BUSINESS_ADMIN' || myProperties?.organization?.role) && { label: 'Properties', icon: BusinessIcon, path: '/business/organization' }
+  ].filter(Boolean) as NavLink[];
+  if (groupChildren.length > 0 && role !== 'SUPER_ADMIN' && role !== 'SALES') {
+    menuItems.splice(Math.min(1, menuItems.length), 0, { label: 'Group', icon: BusinessIcon, children: groupChildren });
   }
 
   // Banquet & events, for whoever holds an event permission — front desk,
@@ -1100,22 +1130,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             </Box>
           </Box>
 
-          <Paper
-            sx={{
-              display: { xs: 'none', lg: 'flex' },
-              alignItems: 'center',
-              px: 1.75,
-              py: 1,
-              mr: 1.5,
-              borderRadius: '10px',
-              bgcolor: alpha(theme.palette.background.paper, isDark ? 0.82 : 0.84),
-              border: `1px solid ${alpha(theme.palette.primary.main, isDark ? 0.18 : 0.08)}`
-            }}
-          >
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {!isSuperAdmin ? user?.hotelName || 'Demo Property' : ''}
-            </Typography>
-          </Paper>
+          {/* The current property, on every screen; a switcher for anyone with more than one. */}
+          {!isSuperAdmin && normalizedRole !== 'SALES' && <PropertySwitcher />}
 
           <Tooltip title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <IconButton color="inherit" onClick={toggleColorMode} sx={{ mr: 1 }}>

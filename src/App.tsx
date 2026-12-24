@@ -94,6 +94,15 @@ import RoomCalendarPage from './pages/business/Rooms/RoomCalendar';
 import HousekeepingTaskBoardPage from './pages/business/Housekeeping/TaskBoard';
 import HousekeepingManagerDashboard from './pages/business/Housekeeping/ManagerDashboard';
 import SubscriptionPage from './pages/business/SubscriptionPage';
+import OrganizationPage from './pages/business/group/OrganizationPage';
+import SalesPipelinePage from './pages/sales/SalesPipelinePage';
+import SalesProfileEditor from './pages/sales/SalesProfileEditor';
+import PricingSettingsPage from './pages/super-admin/PricingSettingsPage';
+import GroupDashboardPage from './pages/business/group/GroupDashboardPage';
+import GroupFinancePage from './pages/business/group/GroupFinancePage';
+import GroupPayrollPage from './pages/business/group/GroupPayrollPage';
+import StockTransferPage from './pages/business/group/StockTransferPage';
+import GroupGuestsPage from './pages/business/group/GroupGuestsPage';
 import PermissionsPage from './pages/business/PermissionsPage';
 import LoyaltyPage from './pages/business/LoyaltyPage';
 import SchedulePage from './pages/business/hr/SchedulePage';
@@ -1111,6 +1120,60 @@ function App() {
               />
 
               {/* Part 3: assignment & approval workflow */}
+              {/* HotelOpX sales: the super admin sees every prospect, a salesperson their own. */}
+              <Route path="/sales" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesPipelinePage /></ProtectedRoute>} />
+              <Route path="/sales/new" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesProfileEditor /></ProtectedRoute>} />
+              <Route path="/sales/:id" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesProfileEditor /></ProtectedRoute>} />
+              <Route path="/super-admin/pricing" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><PricingSettingsPage /></ProtectedRoute>} />
+              {/* Multi-property: the server decides who may see each group view. */}
+              <Route
+                path="/business/organization"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
+                    <OrganizationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/group"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
+                    <GroupDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/group/finance"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
+                    <GroupFinancePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/group/payroll"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
+                    <GroupPayrollPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/group/transfer"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
+                    <StockTransferPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/group/guests"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER', 'RECEPTIONIST', 'FRONT_OFFICE', 'ACCOUNTANT']}>
+                    <GroupGuestsPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/business/subscription"
                 element={
