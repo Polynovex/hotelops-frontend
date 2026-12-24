@@ -95,6 +95,9 @@ import HousekeepingTaskBoardPage from './pages/business/Housekeeping/TaskBoard';
 import HousekeepingManagerDashboard from './pages/business/Housekeeping/ManagerDashboard';
 import SubscriptionPage from './pages/business/SubscriptionPage';
 import OrganizationPage from './pages/business/group/OrganizationPage';
+import SalesPipelinePage from './pages/sales/SalesPipelinePage';
+import SalesProfileEditor from './pages/sales/SalesProfileEditor';
+import PricingSettingsPage from './pages/super-admin/PricingSettingsPage';
 import GroupDashboardPage from './pages/business/group/GroupDashboardPage';
 import GroupFinancePage from './pages/business/group/GroupFinancePage';
 import GroupPayrollPage from './pages/business/group/GroupPayrollPage';
@@ -1117,6 +1120,11 @@ function App() {
               />
 
               {/* Part 3: assignment & approval workflow */}
+              {/* HotelOpX sales: the super admin sees every prospect, a salesperson their own. */}
+              <Route path="/sales" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesPipelinePage /></ProtectedRoute>} />
+              <Route path="/sales/new" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesProfileEditor /></ProtectedRoute>} />
+              <Route path="/sales/:id" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'SALES']}><SalesProfileEditor /></ProtectedRoute>} />
+              <Route path="/super-admin/pricing" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><PricingSettingsPage /></ProtectedRoute>} />
               {/* Multi-property: the server decides who may see each group view. */}
               <Route
                 path="/business/organization"

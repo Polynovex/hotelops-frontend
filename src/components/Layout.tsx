@@ -105,7 +105,8 @@ type NavRole =
   | 'ACCOUNTANT'
   | 'MANAGER'
   | 'HR'
-  | 'SUPPORT_STAFF';
+  | 'SUPPORT_STAFF'
+  | 'SALES';
 
 /** A navigable destination. */
 interface NavLink {
@@ -271,6 +272,8 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
     { label: 'Demo Requests', icon: PeopleIcon, path: '/super-admin/demo-requests' },
     { label: 'Add-ons', icon: WorkspacePremium, path: '/super-admin/add-ons' },
     { label: 'Quotes & Invoices', icon: ReceiptIcon, path: '/super-admin/billing' },
+    { label: 'Sales Pipeline', icon: TrendingUpRounded, path: '/sales' },
+    { label: 'Pricing & Sales Team', icon: WorkspacePremium, path: '/super-admin/pricing' },
     { label: 'Testimonials', icon: AssessmentIcon, path: '/super-admin/testimonials' },
     { label: 'Blog', icon: ArticleIcon, path: '/super-admin/blog' },
     { label: 'Website Metrics', icon: AssessmentIcon, path: '/super-admin/metrics' },
@@ -309,6 +312,11 @@ const navigationConfig: Record<NavRole, NavItem[]> = {
   SUPPORT_STAFF: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/staff/home' },
     staffHub()
+  ],
+  /** HotelOpX salespeople and partners: their prospects, the profiling form and quotes. */
+  SALES: [
+    { label: 'My Pipeline', icon: TrendingUpRounded, path: '/sales' },
+    { label: 'New Profile', icon: AssessmentIcon, path: '/sales/new' }
   ],
   RECEPTION: [
     { label: 'Dashboard', icon: DashboardIcon, path: '/reception/dashboard', module: 'pms' },
@@ -595,7 +603,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     // through to the fallback and were shown the owner's menu.
     FRONT_OFFICE: 'RECEPTION',
     HR: 'HR',
-    SUPPORT_STAFF: 'SUPPORT_STAFF'
+    SUPPORT_STAFF: 'SUPPORT_STAFF',
+    SALES: 'SALES'
   };
 
   /**
@@ -657,7 +666,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
    * a group whose every child is gated away disappears rather than leaving an
    * empty heading behind.
    */
-  const { data: myProperties } = useMyProperties(normalizedRole !== 'SUPER_ADMIN');
+  const { data: myProperties } = useMyProperties(normalizedRole !== 'SUPER_ADMIN' && normalizedRole !== 'SALES');
   const menuItems = (navigationConfig[role] || []).reduce<NavItem[]>((acc, item) => {
     if (isGroup(item)) {
       const children = item.children.filter(
@@ -731,7 +740,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     multi && { label: 'Guests Across Properties', icon: PeopleIcon, path: '/business/group/guests' },
     (role === 'BUSINESS_ADMIN' || myProperties?.organization?.role) && { label: 'Properties', icon: BusinessIcon, path: '/business/organization' }
   ].filter(Boolean) as NavLink[];
-  if (groupChildren.length > 0 && role !== 'SUPER_ADMIN') {
+  if (groupChildren.length > 0 && role !== 'SUPER_ADMIN' && role !== 'SALES') {
     menuItems.splice(Math.min(1, menuItems.length), 0, { label: 'Group', icon: BusinessIcon, children: groupChildren });
   }
 
@@ -1122,7 +1131,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </Box>
 
           {/* The current property, on every screen; a switcher for anyone with more than one. */}
-          {!isSuperAdmin && <PropertySwitcher />}
+          {!isSuperAdmin && normalizedRole !== 'SALES' && <PropertySwitcher />}
 
           <Tooltip title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <IconButton color="inherit" onClick={toggleColorMode} sx={{ mr: 1 }}>

@@ -120,7 +120,9 @@ export type UserRole =
   | 'ACCOUNTANT'
   | 'MANAGER'
   | 'HR'
-  | 'SUPPORT_STAFF';
+  | 'SUPPORT_STAFF'
+  /** HotelOpX salespeople and partners: the sales profiling form only. */
+  | 'SALES';
 
 export interface AuthUser {
   id: string;
@@ -702,7 +704,8 @@ const KNOWN_ROLES: UserRole[] = [
   'ACCOUNTANT',
   'MANAGER',
   'HR',
-  'SUPPORT_STAFF'
+  'SUPPORT_STAFF',
+  'SALES'
 ];
 
 const normalizeRole = (role: unknown): UserRole => {

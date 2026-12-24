@@ -23,6 +23,7 @@ const routeAfterChange = (role: string, mustReset: boolean) => {
   if (mustReset) {
     // After forced reset, go to appropriate dashboard
     if (role === 'SUPER_ADMIN') return '/super-admin/dashboard';
+    if (role === 'SALES') return '/sales';
     if (role === 'BUSINESS_ADMIN' || role === 'MANAGER') return '/business/dashboard';
     if (role === 'HOUSEKEEPING') return '/business/rooms/status-board';
     return '/shift';

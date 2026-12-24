@@ -83,6 +83,7 @@ const ForceResetPasswordPage = () => {
       }
       const role = user?.role || '';
       if (role === 'SUPER_ADMIN') navigate('/super-admin/dashboard', { replace: true });
+      else if (role === 'SALES') navigate('/sales', { replace: true });
       else if (role === 'BUSINESS_ADMIN' || role === 'MANAGER') navigate('/business/dashboard', { replace: true });
       else navigate('/shift', { replace: true });
     } catch (err: any) {
