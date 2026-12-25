@@ -88,7 +88,7 @@ const ChangePasswordPage = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f7fa' }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
       <Container maxWidth="sm">
         <Paper sx={{ p: { xs: 3, md: 5 }, borderRadius: 3 }}>
           {isForcedReset && (

@@ -307,7 +307,7 @@ const PosPage: React.FC = () => {
           <Box sx={{ overflowX: 'auto' }}>
             <Table sx={{ minWidth: 980 }}>
               <TableHead>
-                <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+                <TableRow>
                   <TableCell sx={{ fontWeight: 700 }}>Order</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Outlet</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>

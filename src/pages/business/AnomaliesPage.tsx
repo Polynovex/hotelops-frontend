@@ -22,7 +22,6 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
-  AutoAwesomeRounded,
   CheckRounded,
   CloseRounded,
   HelpOutlineRounded,
@@ -141,14 +140,14 @@ const SeverityKpi = ({
     <Card sx={{ height: '100%' }}>
       <CardContent>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1}>
-          <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+          <Typography sx={{ color: theme.palette.text.secondary, fontSize: 14, fontWeight: 500 }}>
             {label}
           </Typography>
           <Box sx={{ width: 32, height: 32, borderRadius: '8px', display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.14), color }}>
             {icon}
           </Box>
         </Stack>
-        <Typography variant="h4" fontWeight={700} sx={{ fontFamily: '"Inter", sans-serif' }}>
+        <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2 }}>
           {count}
         </Typography>
       </CardContent>
@@ -256,32 +255,12 @@ const AnomaliesPage = () => {
     <Layout>
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2} mb={3}>
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <Box
-              sx={{
-                width: 44,
-                height: 44,
-                borderRadius: '10px',
-                display: 'grid',
-                placeItems: 'center',
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.light})`,
-                color: theme.palette.secondary.light
-              }}
-            >
-              <AutoAwesomeRounded />
-            </Box>
-            <Box>
-              <Typography variant="overline" color="text.secondary">
-                AI · Loss prevention
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                Shift Anomalies
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Automatically detected discrepancies in cash, discounts, voids, logins and shift duration.
-              </Typography>
-            </Box>
-          </Stack>
+          <Box>
+            <Typography variant="h4">Shift Anomalies</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Automatically detected discrepancies in cash, discounts, voids, logins and shift duration.
+            </Typography>
+          </Box>
           <Stack direction="row" spacing={1}>
             <Tooltip title="Run detection across the last 24 hours now">
               <span>

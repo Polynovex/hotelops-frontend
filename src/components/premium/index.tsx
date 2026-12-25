@@ -364,3 +364,52 @@ export const UsageMeter = ({ used, limit }: { used: number; limit: number | null
     </>
   );
 };
+
+// ---------------------------------------------------------------------------
+// FormSection: a numbered step card for long forms (create reservation etc.)
+// ---------------------------------------------------------------------------
+
+export const FormSection = ({
+  step,
+  title,
+  hint,
+  action,
+  children
+}: {
+  step: string | number;
+  title: string;
+  hint?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) => (
+  <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderRadius: '12px' }}>
+    <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+      <Box
+        sx={{
+          width: 28,
+          height: 28,
+          borderRadius: '50%',
+          bgcolor: 'primary.main',
+          color: 'primary.contrastText',
+          display: 'grid',
+          placeItems: 'center',
+          fontWeight: 600,
+          fontSize: 13,
+          flexShrink: 0
+        }}
+      >
+        {step}
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{title}</Typography>
+        {hint && (
+          <Typography variant="caption" color="text.secondary">
+            {hint}
+          </Typography>
+        )}
+      </Box>
+      {action}
+    </Stack>
+    {children}
+  </Paper>
+);

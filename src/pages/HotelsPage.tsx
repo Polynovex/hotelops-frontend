@@ -153,7 +153,7 @@ const HotelsPage: React.FC = () => {
         <TableContainer component={Card}>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Property</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Location</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Rooms</TableCell>

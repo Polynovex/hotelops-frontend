@@ -48,6 +48,7 @@ import {
 import { Shift, shiftService, ShiftStatus } from '../../services/shift.service';
 import { useAuthStore } from '../../store/authStore';
 import Layout from '../../components/Layout';
+import { MetricCard } from '../../components/premium';
 import LogoLoader from '../../components/LogoLoader';
 import { maskUserCode } from '../../utils/userCode';
 
@@ -82,69 +83,16 @@ const StatTile: React.FC<{
   hint?: React.ReactNode;
   icon: React.ReactNode;
   tone?: 'default' | 'primary' | 'success';
-}> = ({ label, value, hint, icon, tone = 'default' }) => {
-  const theme = useTheme();
-  const bg =
-    tone === 'primary'
-      ? `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 100%)`
-      : tone === 'success'
-        ? `linear-gradient(135deg, ${theme.palette.success.main} 0%, ${theme.palette.success.light} 100%)`
-        : undefined;
-  const textColor = tone === 'default' ? theme.palette.text.primary : '#fff';
-  const labelColor = tone === 'default' ? theme.palette.text.secondary : alpha('#fff', 0.78);
-  const hintColor = tone === 'default' ? theme.palette.text.secondary : alpha('#fff', 0.66);
-
-  return (
-    <Card
-      sx={{
-        position: 'relative',
-        overflow: 'hidden',
-        backgroundImage: bg,
-        color: textColor,
-        border: tone === 'default' ? undefined : 'none',
-        boxShadow: tone === 'default' ? undefined : '0 20px 44px rgba(15, 42, 68, 0.22)'
-      }}
-    >
-      <CardContent sx={{ pb: '16px !important' }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.2}>
-          <Typography
-            variant="caption"
-            sx={{ color: labelColor, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}
-          >
-            {label}
-          </Typography>
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: '10px',
-              display: 'grid',
-              placeItems: 'center',
-              background:
-                tone === 'default'
-                  ? alpha(theme.palette.secondary.main, 0.16)
-                  : alpha('#FFFFFF', 0.18),
-              color: tone === 'default' ? theme.palette.secondary.dark : '#fff'
-            }}
-          >
-            {icon}
-          </Box>
-        </Stack>
-        <Typography
-          variant="h3"
-          sx={{ fontFamily: '"Inter", sans-serif', fontWeight: 700, lineHeight: 1, color: textColor }}
-        >
-          {value}
-        </Typography>
-        {hint ? (
-          <Typography variant="body2" sx={{ color: hintColor, mt: 0.5 }}>
-            {hint}
-          </Typography>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-};
+}> = ({ label, value, hint, icon, tone = 'default' }) => (
+  // The design's KPI card; the primary tile carries the brand gradient.
+  <MetricCard
+    label={label}
+    value={value as string | number}
+    detail={typeof hint === 'string' ? hint : undefined}
+    icon={icon}
+    variant={tone === 'primary' ? 'navy' : 'plain'}
+  />
+);
 
 const resolvePostShiftPath = (role?: string): string => {
   const r = role?.toUpperCase();
@@ -415,20 +363,9 @@ const PersonalShift: React.FC = () => {
           overflow: 'hidden',
           color: '#fff',
           border: 'none',
-          background: `linear-gradient(135deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.light} 100%)`
+          background: theme.palette.sidebar.hero
         }}
       >
-        <Box
-          sx={{
-            position: 'absolute',
-            top: -100,
-            right: -100,
-            width: 280,
-            height: 280,
-            borderRadius: '50%',
-            background: `radial-gradient(circle, ${alpha(theme.palette.secondary.main, 0.42)} 0%, transparent 70%)`
-          }}
-        />
         <CardContent sx={{ position: 'relative', p: { xs: 3, md: 4 } }}>
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
@@ -814,9 +751,9 @@ const ShiftDashboard: React.FC = () => {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
           <Box>
-            <Typography variant="caption">Shift center</Typography>
-            <Typography variant="h2" sx={{ fontFamily: '"Inter", sans-serif' }}>
-              {tab === 'mine' ? 'Your shift' : 'All shifts'}
+            <Typography variant="h4">{tab === 'mine' ? 'Your shift' : 'All shifts'}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Sales, payments and discounts are recorded against an open shift.
             </Typography>
           </Box>
           {isAdmin && (

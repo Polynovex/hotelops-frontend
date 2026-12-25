@@ -86,7 +86,10 @@ const MenuEngineeringPage = () => {
     try {
       const res = await apiClient.get(`/pos/menu-engineering?days=${days}`);
       setRows(res.data.rows ?? []);
-      setSummary(res.data.summary ?? null);
+      // With no sales in the window the API sends `summary: {}`; treat that as
+      // no summary rather than reading figures that are not there.
+      const raw = res.data.summary;
+      setSummary(raw && typeof raw.totalRevenue === 'number' ? raw : null);
     } catch (err: any) {
       setError(err?.response?.data?.error ?? err.message ?? 'Failed to load menu engineering data');
     } finally {
@@ -137,7 +140,7 @@ const MenuEngineeringPage = () => {
               <Card>
                 <CardContent>
                   <Typography color="text.secondary" variant="body2">Total Revenue (period)</Typography>
-                  <Typography variant="h5" fontWeight={700}>₦{summary.totalRevenue.toLocaleString()}</Typography>
+                  <Typography variant="h5" fontWeight={700}>₦{(summary.totalRevenue ?? 0).toLocaleString()}</Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -145,7 +148,7 @@ const MenuEngineeringPage = () => {
               <Card>
                 <CardContent>
                   <Typography color="text.secondary" variant="body2">Avg. Orders / Item</Typography>
-                  <Typography variant="h5" fontWeight={700}>{summary.avgOrderCount.toFixed(1)}</Typography>
+                  <Typography variant="h5" fontWeight={700}>{(summary.avgOrderCount ?? 0).toFixed(1)}</Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -153,7 +156,7 @@ const MenuEngineeringPage = () => {
               <Card>
                 <CardContent>
                   <Typography color="text.secondary" variant="body2">Avg. Contribution Margin</Typography>
-                  <Typography variant="h5" fontWeight={700}>₦{summary.avgContributionMargin.toFixed(0)}</Typography>
+                  <Typography variant="h5" fontWeight={700}>₦{(summary.avgContributionMargin ?? 0).toFixed(0)}</Typography>
                 </CardContent>
               </Card>
             </Grid>

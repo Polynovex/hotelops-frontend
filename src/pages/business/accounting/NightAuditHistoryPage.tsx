@@ -110,7 +110,7 @@ const NightAuditHistoryPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Audit Date</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Closed At</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Closed By</TableCell>

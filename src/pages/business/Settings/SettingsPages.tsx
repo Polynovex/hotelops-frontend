@@ -591,10 +591,7 @@ export const UsersSettingsPage = () => {
       <Container maxWidth="xl" sx={{ py: 4, overflowX: 'hidden' }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" mb={3}>
           <Box>
-            <Typography variant="caption">Staff & access</Typography>
-            <Typography variant="h2" sx={{ fontFamily: '"Inter", sans-serif' }}>
-              Users
-            </Typography>
+            <Typography variant="h4">Users</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 540, mt: 0.5 }}>
               Manage staff accounts, role assignment, and usercodes used for quick POS / front-desk login.
             </Typography>
@@ -622,24 +619,12 @@ export const UsersSettingsPage = () => {
             { label: 'Disabled', value: stats.inactive, color: theme.palette.text.secondary },
             { label: 'Have usercode', value: stats.withCode, color: theme.palette.secondary.dark }
           ].map((tile) => (
-            <Paper
-              key={tile.label}
-              sx={{
-                p: 2.2,
-                borderRadius: 2,
-                border: `1px solid ${theme.palette.divider}`,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2
-              }}
-            >
-              <Box sx={{ width: 6, alignSelf: 'stretch', borderRadius: 99, bgcolor: tile.color }} />
-              <Box>
-                <Typography variant="caption">{tile.label}</Typography>
-                <Typography variant="h4" sx={{ fontFamily: '"Inter", sans-serif' }}>
-                  {tile.value}
-                </Typography>
-              </Box>
+            <Paper key={tile.label} variant="outlined" sx={{ p: 2, borderRadius: '12px' }}>
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: tile.color }} />
+                <Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>{tile.label}</Typography>
+              </Stack>
+              <Typography sx={{ fontSize: 28, fontWeight: 600, mt: 1, lineHeight: 1.2 }}>{tile.value}</Typography>
             </Paper>
           ))}
         </Box>

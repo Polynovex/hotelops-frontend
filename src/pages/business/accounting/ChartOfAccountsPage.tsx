@@ -106,7 +106,7 @@ const ChartOfAccountsPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Code</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>

@@ -264,7 +264,7 @@ export const InspectionViewPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Room</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Type</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
@@ -360,7 +360,7 @@ export const LostAndFoundPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Room</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Item</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>

@@ -339,7 +339,11 @@ const ProtectedRoute = ({
    * as the page failing, and signing in again only loops back to it.
    */
   if (allowedRoles && !allowedRoles.includes(normalizeRouteRole(user.role)) && !permitted) {
-    return <Navigate to={landingPathForRole(user.role)} replace />;
+    // The landing page can be the very page just refused: an HR account whose
+    // HR permission role was removed lands on /business/hr. Redirecting there
+    // again renders nothing, so fall back to the staff self-service portal.
+    const landing = landingPathForRole(user.role);
+    return <Navigate to={landing === location.pathname ? '/my-hr' : landing} replace />;
   }
 
   const requiredModule = resolveModuleForPath(location.pathname);

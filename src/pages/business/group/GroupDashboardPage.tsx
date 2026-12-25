@@ -16,10 +16,8 @@ const departmentLabel: Record<string, string> = {
 const Kpi = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
   <Card variant="outlined" sx={{ borderRadius: 2, height: '100%' }}>
     <CardContent>
-      <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: '0.08em' }}>
-        {label.toUpperCase()}
-      </Typography>
-      <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
+      <Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>{label}</Typography>
+      <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, mt: 1 }}>
         {value}
       </Typography>
       {hint && (

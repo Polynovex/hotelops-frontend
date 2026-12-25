@@ -40,6 +40,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../../components/Layout';
 import LogoLoader from '../../../components/LogoLoader';
 import DataTable from '../../../components/common/DataTable';
+import { MetricCard, PageHeader } from '../../../components/premium';
 import RowActionsMenu from '../../../components/common/RowActionsMenu';
 import { useSnackbar } from 'notistack';
 import { useWebSocket } from '../../../hooks/useWebSocket';
@@ -231,199 +232,31 @@ export const RoomStatusBoardPage = () => {
       <Box
         sx={{
           minHeight: '100%',
-          bgcolor: 'background.default',
-          py: { xs: 2.5, md: 4 }
+          bgcolor: 'background.default'
         }}
       >
-        <Container maxWidth="xl">
+        <Container maxWidth="xl" sx={{ px: 0 }}>
 
-          {/* =========================================================
-              PAGE HEADER
-          ========================================================= */}
-          <Paper
-            elevation={0}
-            sx={{
-              borderRadius: 3,
-              border: '1px solid', borderColor: 'card.border',
-              background:
-                (t: { palette: { card: { bg: string; muted: string } } }) => `linear-gradient(135deg, ${t.palette.card.bg} 0%, ${t.palette.card.bg} 100%)`,
-              p: { xs: 2.5, md: 3.5 },
-              mb: 2.5
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'flex-start', md: 'center' }}
-              spacing={2}
-            >
-              <Box>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  alignItems="center"
-                  sx={{ mb: 0.8 }}
-                >
-                  <Box
-                    sx={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: '#20a66a',
-                      boxShadow: '0 0 0 4px rgba(32,166,106,0.12)'
-                    }}
-                  />
-
-                  <Typography
-                    sx={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      letterSpacing: '0.12em',
-                      textTransform: 'uppercase',
-                      color: '#16805c'
-                    }}
-                  >
-                    Live Operations
-                  </Typography>
-                </Stack>
-
-                <Typography
-                  sx={{
-                    fontSize: { xs: 26, md: 32 },
-                    fontWeight: 800,
-                    letterSpacing: '-0.025em',
-                    color: 'card.header'
-                  }}
-                >
-                  Room Status Board
-                </Typography>
-
-                <Typography
-                  sx={{
-                    mt: 0.6,
-                    color: 'card.body',
-                    fontSize: 14
-                  }}
-                >
-                  Monitor room readiness and update housekeeping status
-                  in real time.
-                </Typography>
-              </Box>
-
-              <Button
-                variant="outlined"
-                startIcon={<Refresh />}
-                onClick={() => void load()}
-                disabled={loading}
-                sx={{
-                  minWidth: 120,
-                  height: 42,
-                  borderRadius: 2,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  borderColor: 'card.border',
-                  color: 'primary.main',
-                  backgroundColor: '#fff',
-                  '&:hover': {
-                    borderColor: 'primary.main',
-                    backgroundColor: 'card.muted'
-                  }
-                }}
-              >
+          <PageHeader
+            title="Room Status Board"
+            subtitle="Monitor room readiness and update housekeeping status in real time."
+            actions={
+              <Button variant="outlined" startIcon={<Refresh />} onClick={() => void load()} disabled={loading}>
                 Refresh
               </Button>
-            </Stack>
-          </Paper>
+            }
+          />
 
-          {/* =========================================================
-              SUMMARY CARDS
-          ========================================================= */}
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: 'repeat(2, 1fr)',
-                lg: 'repeat(5, 1fr)'
-              },
-              gap: 1.8,
+              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' },
+              gap: 2,
               mb: 3
             }}
           >
             {statCards.map((stat) => (
-              <Paper
-                key={stat.label}
-                elevation={0}
-                sx={{
-                  position: 'relative',
-                  overflow: 'hidden',
-                  p: 2.2,
-                  borderRadius: 2.5,
-                  border: '1px solid', borderColor: 'card.border',
-                  bgcolor: 'card.bg',
-                  transition: 'all 180ms ease',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: '0 12px 28px rgba(15, 34, 52, 0.08)',
-                    borderColor: 'card.border'
-                  }
-                }}
-              >
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 4,
-                    background: stat.accent
-                  }}
-                />
-
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                >
-                  <Box>
-                    <Typography
-                      sx={{
-                        fontSize: 12,
-                        color: 'card.body',
-                        fontWeight: 700,
-                        mb: 0.8
-                      }}
-                    >
-                      {stat.label}
-                    </Typography>
-
-                    <Typography
-                      sx={{
-                        fontSize: 28,
-                        lineHeight: 1,
-                        fontWeight: 800,
-                        color: 'card.header'
-                      }}
-                    >
-                      {stat.value}
-                    </Typography>
-                  </Box>
-
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 1.8,
-                      display: 'grid',
-                      placeItems: 'center',
-                      color: stat.accent,
-                      backgroundColor: `${stat.accent}12`
-                    }}
-                  >
-                    {stat.icon}
-                  </Box>
-                </Stack>
-              </Paper>
+              <MetricCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
             ))}
           </Box>
 
@@ -1841,7 +1674,7 @@ export const RoomCalendarPage = () => {
         <Paper sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700, minWidth: 140 }}>Room</TableCell>
                 {dates.map((date) => (
                   <TableCell key={date} sx={{ fontWeight: 700 }}>{date.slice(5)}</TableCell>
