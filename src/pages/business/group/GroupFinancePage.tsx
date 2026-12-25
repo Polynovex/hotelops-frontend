@@ -41,11 +41,9 @@ const GroupFinancePage = () => {
                 ['Net', data.totals.net]
               ].map(([label, value]) => (
                 <Grid item xs={6} md={3} key={label as string}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {String(label).toUpperCase()}
-                    </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 700, color: label === 'Net' && Number(value) < 0 ? 'error.main' : undefined }}>
+                  <Paper variant="outlined" sx={{ p: 2, borderRadius: '12px' }}>
+                    <Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>{String(label)}</Typography>
+                    <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, mt: 1, color: label === 'Net' && Number(value) < 0 ? 'error.main' : undefined }}>
                       {naira(value as number)}
                     </Typography>
                   </Paper>

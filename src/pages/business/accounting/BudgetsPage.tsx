@@ -114,7 +114,7 @@ const BudgetsPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Year</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Account</TableCell>

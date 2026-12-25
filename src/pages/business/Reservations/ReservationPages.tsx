@@ -42,6 +42,7 @@ import {
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../../components/Layout';
+import { FormSection, PageHeader } from '../../../components/premium';
 import LogoLoader from '../../../components/LogoLoader';
 import DataTable from '../../../components/common/DataTable';
 import { useWebSocket } from '../../../hooks/useWebSocket';
@@ -422,6 +423,16 @@ export const InHousePage = () => (
   />
 );
 
+/** A label / value line in the create-reservation summary card. */
+const SummaryRow = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+  <Stack direction="row" justifyContent="space-between" spacing={2}>
+    <Typography variant="body2" color="text.secondary">{label}</Typography>
+    <Typography variant="body2" sx={{ fontWeight: 500, textAlign: 'right', color: tone }} noWrap>
+      {value}
+    </Typography>
+  </Stack>
+);
+
 export const CreateReservationPage = () => {
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
@@ -598,207 +609,247 @@ export const CreateReservationPage = () => {
 
   return (
     <Layout>
-      <Container maxWidth="md" sx={{ py: 4 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>Create Reservation</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Guest name is pulled from the selected guest profile — no free-text entry.
-        </Typography>
+      <Container maxWidth="xl" sx={{ px: 0 }}>
+        <PageHeader
+          title="Create Reservation"
+          subtitle="Pick the guest profile, the room and the dates. The guest's name comes from their profile, not free text."
+        />
 
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        <Paper sx={{ p: 3 }}>
-          <Box component="form" onSubmit={submit}>
-            <Stack spacing={2}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems="flex-end">
-                <Autocomplete
-                  fullWidth
-                  options={guestOptions}
-                  value={selectedGuest}
-                  onChange={(_e, value) => handleGuestSelect(value)}
-                  onInputChange={(_e, value, reason) => {
-                    // Ignore the input change that fires when a value is picked,
-                    // otherwise selecting a guest kicks off another search.
-                    if (reason === 'input') {
-                      setGuestQuery(value);
-                    }
-                  }}
-                  loading={guestSearching}
-                  // The server already ranks and caps the results; re-filtering
-                  // locally would hide matches it deliberately returned.
-                  filterOptions={(options) => options}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  getOptionLabel={(option) => guestFullName(option)}
-                  noOptionsText={
-                    guestQuery.trim().length < 2
-                      ? 'Type at least 2 characters to search'
-                      : 'No matching guest — use + New Guest'
+        <Box component="form" onSubmit={submit}>
+          <Grid container spacing={3} alignItems="flex-start">
+            <Grid item xs={12} lg={8}>
+              <Stack spacing={2.5}>
+                <FormSection
+                  step={1}
+                  title="Guest"
+                  hint="Search the guest book, or register a new guest."
+                  action={
+                    <Button variant="outlined" onClick={() => setKycOpen(true)} sx={{ whiteSpace: 'nowrap' }}>
+                      + New guest
+                    </Button>
                   }
-                  renderOption={(props, option) => (
-                    <Box component="li" {...props} key={option.id}>
-                      <Stack sx={{ width: '100%' }}>
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography variant="body2" fontWeight={600}>
-                            {guestFullName(option)}
-                          </Typography>
-                          {option.isBlacklisted && (
-                            <Chip size="small" color="error" label="Blacklisted" />
-                          )}
-                          {option.guestType === 'REGULAR' && !option.isBlacklisted && (
-                            <Chip size="small" color="success" label="Regular" />
-                          )}
-                        </Stack>
-                        <Typography variant="caption" color="text.secondary">
-                          {[option.phone, option.email].filter(Boolean).join(' · ')}
-                        </Typography>
-                      </Stack>
-                    </Box>
-                  )}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Guest Profile *"
-                      required
-                      placeholder="Search by name, phone, or email"
-                      InputProps={{
-                        ...params.InputProps,
-                        endAdornment: (
-                          <>
-                            {guestSearching && <CircularProgress color="inherit" size={18} />}
-                            {params.InputProps.endAdornment}
-                          </>
-                        )
-                      }}
+                >
+                  <Stack spacing={1.5}>
+                      <Autocomplete
+                        fullWidth
+                        options={guestOptions}
+                        value={selectedGuest}
+                        onChange={(_e, value) => handleGuestSelect(value)}
+                        onInputChange={(_e, value, reason) => {
+                          // Ignore the input change that fires when a value is picked,
+                          // otherwise selecting a guest kicks off another search.
+                          if (reason === 'input') {
+                            setGuestQuery(value);
+                          }
+                        }}
+                        loading={guestSearching}
+                        // The server already ranks and caps the results; re-filtering
+                        // locally would hide matches it deliberately returned.
+                        filterOptions={(options) => options}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        getOptionLabel={(option) => guestFullName(option)}
+                        noOptionsText={
+                          guestQuery.trim().length < 2
+                            ? 'Type at least 2 characters to search'
+                            : 'No matching guest — use + New Guest'
+                        }
+                        renderOption={(props, option) => (
+                          <Box component="li" {...props} key={option.id}>
+                            <Stack sx={{ width: '100%' }}>
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <Typography variant="body2" fontWeight={600}>
+                                  {guestFullName(option)}
+                                </Typography>
+                                {option.isBlacklisted && (
+                                  <Chip size="small" color="error" label="Blacklisted" />
+                                )}
+                                {option.guestType === 'REGULAR' && !option.isBlacklisted && (
+                                  <Chip size="small" color="success" label="Regular" />
+                                )}
+                              </Stack>
+                              <Typography variant="caption" color="text.secondary">
+                                {[option.phone, option.email].filter(Boolean).join(' · ')}
+                              </Typography>
+                            </Stack>
+                          </Box>
+                        )}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            label="Guest profile"
+                            required
+                            placeholder="Search by name, phone, or email"
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  {guestSearching && <CircularProgress color="inherit" size={18} />}
+                                  {params.InputProps.endAdornment}
+                                </>
+                              )
+                            }}
+                          />
+                        )}
                     />
+                    {selectedGuest?.isBlacklisted && (
+                      <Alert severity="error">
+                        <strong>{guestName}</strong> is blacklisted.
+                        {selectedGuest.blacklistReason
+                          ? ` Reason: ${selectedGuest.blacklistReason}`
+                          : ''}{' '}
+                        Check with a manager before taking this booking.
+                      </Alert>
+                    )}
+
+                    {guestName && !selectedGuest?.isBlacklisted && (
+                      <Alert severity="info" sx={{ py: 0.5 }}>
+                        Guest: <strong>{guestName}</strong>
+                        {selectedGuest?.guestType === 'REGULAR'
+                          ? ` · Regular guest, ${selectedGuest.stayCount} previous stay${selectedGuest.stayCount === 1 ? '' : 's'}`
+                          : ''}
+                      </Alert>
+                    )}
+                  </Stack>
+                </FormSection>
+
+                <FormSection step={2} title="Room" hint="Choose the room type; a specific room can be assigned now or at check-in.">
+                  <Stack spacing={2}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                    <TextField
+                      select
+                      label="Room Type"
+                      value={requestedRoomType}
+                      onChange={(e) => {
+                        setRequestedRoomType(e.target.value);
+                        // A room of another type no longer fits the request.
+                        const current = rooms.find((room) => room.id === roomId);
+                        if (current && current.roomType !== e.target.value) setRoomId('');
+                      }}
+                      SelectProps={{ onOpen: () => void loadInventory() }}
+                      required
+                      fullWidth
+                      helperText={roomTypes.length === 0 ? 'No room types yet — an admin adds them under Rooms → Room Types' : undefined}
+                    >
+                      {roomTypes.map((type) => (
+                        <MenuItem key={type.id} value={type.code}>
+                          {type.name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    <TextField select label="Room" value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={!requestedRoomType} fullWidth>
+                      <MenuItem value="">Assign later</MenuItem>
+                      {roomChoices.map((room) => (
+                        <MenuItem key={room.id} value={room.id}>
+                          {room.roomNumber}{room.name ? ` · ${room.name}` : ''} — ₦{room.rate.toLocaleString()} ({room.status})
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    </Stack>
+                    {selectedType && (selectedType.amenities?.length || selectedType.bedSize) ? (
+                      <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                        {selectedType.bedSize && <Chip size="small" label={`${selectedType.bedSize} bed`} />}
+                        {selectedType.amenities?.map((item) => <Chip key={item} size="small" variant="outlined" label={item} />)}
+                      </Stack>
+                    ) : null}
+                    {roomPromos.length > 0 && (
+                      <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap alignItems="center">
+                        <LocalOfferRoundedIcon fontSize="small" color="secondary" />
+                        {roomPromos.map((promo) => (
+                          <Tooltip key={promo.id} title={promo.eligible ? `${promo.description ?? promo.name} — saves ₦${promo.discount.toLocaleString()}` : promo.reasons.join('; ')}>
+                            <span>
+                              <Chip
+                                size="small"
+                                color={promo.eligible ? 'secondary' : 'default'}
+                                variant={appliedPromos.some((p) => p.id === promo.id) ? 'filled' : 'outlined'}
+                                label={`${promo.name}${promo.autoApply ? ' (auto)' : ''}`}
+                                disabled={!promo.eligible}
+                              />
+                            </span>
+                          </Tooltip>
+                        ))}
+                      </Stack>
+                    )}
+                    <TextField
+                      select
+                      label="Quick promotions"
+                      value={pickedPromoIds}
+                      onChange={(e) => setPickedPromoIds(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}
+                      SelectProps={{ multiple: true, renderValue: (ids) => roomPromos.filter((p) => (ids as string[]).includes(p.id)).map((p) => p.name).join(', ') }}
+                      helperText={roomPromos.some((p) => p.eligible && !p.autoApply) ? 'Apply a promotion to this stay' : 'No promotions available for this room and dates'}
+                      disabled={!roomPromos.some((p) => p.eligible && !p.autoApply)}
+                      fullWidth
+                    >
+                      {roomPromos.filter((p) => p.eligible && !p.autoApply).map((promo) => (
+                        <MenuItem key={promo.id} value={promo.id}>
+                          {promo.name} — saves ₦{promo.discount.toLocaleString()}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Stack>
+                </FormSection>
+
+                <FormSection step={3} title="Stay" hint="Dates of stay and the number of guests.">
+                  <Stack spacing={2}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                      <TextField label="Check In" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
+                      <TextField label="Check Out" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
+                    </Stack>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+                      <TextField label="Adults" type="number" value={adults} onChange={(e) => setAdults(Number(e.target.value))} inputProps={{ min: 1 }} fullWidth />
+                      <TextField label="Children" type="number" value={children} onChange={(e) => setChildren(Number(e.target.value))} inputProps={{ min: 0 }} fullWidth />
+                    </Stack>
+                    {capacityWarning && <Alert severity="warning">{capacityWarning}</Alert>}
+                  </Stack>
+                </FormSection>
+              </Stack>
+            </Grid>
+
+            <Grid item xs={12} lg={4}>
+              <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '12px', position: { lg: 'sticky' }, top: { lg: 96 } }}>
+                <Typography sx={{ fontSize: 16, fontWeight: 600 }}>Booking summary</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Worked out from the rate and the length of stay. It cannot be edited here.
+                </Typography>
+
+                <Stack spacing={1.25} sx={{ mt: 2 }}>
+                  <SummaryRow label="Guest" value={guestName || '—'} />
+                  <SummaryRow label="Room type" value={selectedType?.name || '—'} />
+                  <SummaryRow
+                    label="Room"
+                    value={roomId ? rooms.find((room) => room.id === roomId)?.roomNumber ?? '—' : 'Assign later'}
+                  />
+                  <SummaryRow label="Rate per night" value={`₦${nightlyRate.toLocaleString()}`} />
+                  <SummaryRow label="Nights" value={String(nights)} />
+                  {promoDiscount > 0 && (
+                    <>
+                      <SummaryRow label="Subtotal" value={`₦${grossAmount.toLocaleString()}`} />
+                      <SummaryRow label="Promotion" value={`−₦${promoDiscount.toLocaleString()}`} tone="success.main" />
+                    </>
                   )}
-                />
-                <Button variant="outlined" onClick={() => setKycOpen(true)} sx={{ whiteSpace: 'nowrap', minWidth: 140 }}>
-                  + New Guest
-                </Button>
-              </Stack>
-
-              {selectedGuest?.isBlacklisted && (
-                <Alert severity="error">
-                  <strong>{guestName}</strong> is blacklisted.
-                  {selectedGuest.blacklistReason
-                    ? ` Reason: ${selectedGuest.blacklistReason}`
-                    : ''}{' '}
-                  Check with a manager before taking this booking.
-                </Alert>
-              )}
-
-              {guestName && !selectedGuest?.isBlacklisted && (
-                <Alert severity="info" sx={{ py: 0.5 }}>
-                  Guest: <strong>{guestName}</strong>
-                  {selectedGuest?.guestType === 'REGULAR'
-                    ? ` · Regular guest, ${selectedGuest.stayCount} previous stay${selectedGuest.stayCount === 1 ? '' : 's'}`
-                    : ''}
-                </Alert>
-              )}
-
-              <TextField
-                select
-                label="Room Type"
-                value={requestedRoomType}
-                onChange={(e) => {
-                  setRequestedRoomType(e.target.value);
-                  // A room of another type no longer fits the request.
-                  const current = rooms.find((room) => room.id === roomId);
-                  if (current && current.roomType !== e.target.value) setRoomId('');
-                }}
-                SelectProps={{ onOpen: () => void loadInventory() }}
-                required
-                helperText={roomTypes.length === 0 ? 'No room types yet — an admin adds them under Rooms → Room Types' : undefined}
-              >
-                {roomTypes.map((type) => (
-                  <MenuItem key={type.id} value={type.code}>
-                    {type.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <TextField select label="Room" value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={!requestedRoomType}>
-                <MenuItem value="">Assign later</MenuItem>
-                {roomChoices.map((room) => (
-                  <MenuItem key={room.id} value={room.id}>
-                    {room.roomNumber}{room.name ? ` · ${room.name}` : ''} — ₦{room.rate.toLocaleString()} ({room.status})
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              {selectedType && (selectedType.amenities?.length || selectedType.bedSize) ? (
-                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                  {selectedType.bedSize && <Chip size="small" label={`${selectedType.bedSize} bed`} />}
-                  {selectedType.amenities?.map((item) => <Chip key={item} size="small" variant="outlined" label={item} />)}
                 </Stack>
-              ) : null}
 
-              {roomPromos.length > 0 && (
-                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap alignItems="center">
-                  <LocalOfferRoundedIcon fontSize="small" color="secondary" />
-                  {roomPromos.map((promo) => (
-                    <Tooltip key={promo.id} title={promo.eligible ? `${promo.description ?? promo.name} — saves ₦${promo.discount.toLocaleString()}` : promo.reasons.join('; ')}>
-                      <span>
-                        <Chip
-                          size="small"
-                          color={promo.eligible ? 'secondary' : 'default'}
-                          variant={appliedPromos.some((p) => p.id === promo.id) ? 'filled' : 'outlined'}
-                          label={`${promo.name}${promo.autoApply ? ' (auto)' : ''}`}
-                          disabled={!promo.eligible}
-                        />
-                      </span>
-                    </Tooltip>
-                  ))}
+                <Divider sx={{ my: 2 }} />
+                <Stack direction="row" justifyContent="space-between" alignItems="baseline">
+                  <Typography sx={{ fontWeight: 500, color: 'text.secondary' }}>Total</Typography>
+                  <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2 }} data-testid="reservation-total">
+                    ₦{totalAmount.toLocaleString()}
+                  </Typography>
                 </Stack>
-              )}
 
-              <TextField
-                select
-                label="Quick promotions"
-                value={pickedPromoIds}
-                onChange={(e) => setPickedPromoIds(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}
-                SelectProps={{ multiple: true, renderValue: (ids) => roomPromos.filter((p) => (ids as string[]).includes(p.id)).map((p) => p.name).join(', ') }}
-                helperText={roomPromos.some((p) => p.eligible && !p.autoApply) ? 'Apply a promotion to this stay' : 'No promotions available for this room and dates'}
-                disabled={!roomPromos.some((p) => p.eligible && !p.autoApply)}
-                fullWidth
-              >
-                {roomPromos.filter((p) => p.eligible && !p.autoApply).map((promo) => (
-                  <MenuItem key={promo.id} value={promo.id}>
-                    {promo.name} — saves ₦{promo.discount.toLocaleString()}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                <TextField label="Check In" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
-                <TextField label="Check Out" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
-              </Stack>
-
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                <TextField label="Adults" type="number" value={adults} onChange={(e) => setAdults(Number(e.target.value))} inputProps={{ min: 1 }} fullWidth />
-                <TextField label="Children" type="number" value={children} onChange={(e) => setChildren(Number(e.target.value))} inputProps={{ min: 0 }} fullWidth />
-              </Stack>
-              {capacityWarning && <Alert severity="warning">{capacityWarning}</Alert>}
-
-              {/* Read-only: rate × nights. Not an input, so it cannot be edited. */}
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-                <TextField label="Rate per night (₦)" value={nightlyRate.toLocaleString()} InputProps={{ readOnly: true }} fullWidth />
-                <TextField label="Nights" value={nights} InputProps={{ readOnly: true }} fullWidth />
-                <TextField
-                  label="Total (₦)"
-                  value={totalAmount.toLocaleString()}
-                  InputProps={{ readOnly: true }}
-                  helperText={promoDiscount > 0 ? `₦${grossAmount.toLocaleString()} less ₦${promoDiscount.toLocaleString()} promotion` : 'Calculated from the rate and length of stay'}
-                  fullWidth
-                />
-              </Stack>
-
-              <Stack direction="row" spacing={1.5}>
-                <Button variant="outlined" onClick={() => navigate(-1)} disabled={saving}>Cancel</Button>
-                <Button type="submit" variant="contained" disabled={saving}>Create Reservation</Button>
-              </Stack>
-            </Stack>
-          </Box>
-        </Paper>
+                <Stack spacing={1} sx={{ mt: 2.5 }}>
+                  <Button type="submit" variant="contained" disabled={saving} fullWidth>
+                    {saving ? 'Creating…' : 'Create reservation'}
+                  </Button>
+                  <Button variant="outlined" onClick={() => navigate(-1)} disabled={saving} fullWidth>
+                    Cancel
+                  </Button>
+                </Stack>
+              </Paper>
+            </Grid>
+          </Grid>
+        </Box>
 
         <GuestKycForm
           open={kycOpen}

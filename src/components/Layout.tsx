@@ -1484,7 +1484,17 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       >
         <DemoModeBanner />
         <DesktopUpdateBanner />
-        <Box sx={{ position: 'relative', zIndex: 1 }}>{children}</Box>
+        <Box
+          sx={{
+            position: 'relative',
+            zIndex: 1,
+            // The main area already supplies the top gutter; a page's own
+            // Container py would double it. This selector outranks a page sx.
+            '& > .MuiContainer-root': { paddingTop: 0 }
+          }}
+        >
+          {children}
+        </Box>
       </Box>
       <ShiftCountdown />
     </Box>

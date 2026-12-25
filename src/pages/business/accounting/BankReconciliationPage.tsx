@@ -146,7 +146,7 @@ const BankReconciliationPage = () => {
         <Paper>
           <Table>
             <TableHead>
-              <TableRow sx={{ backgroundColor: '#f5f7fa' }}>
+              <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Reference</TableCell>

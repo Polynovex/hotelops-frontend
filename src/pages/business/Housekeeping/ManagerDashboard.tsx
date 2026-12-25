@@ -1,4 +1,5 @@
 // import Layout from '../../../components/Layout';
+import { MetricCard, PageHeader } from '../../../components/premium';
 // import { useCallback, useEffect, useMemo, useState } from 'react';
 // import {
 //   Alert,
@@ -613,122 +614,14 @@ const StatCard = ({
   label,
   value,
   helper,
-  icon,
-  tone
+  icon
 }: {
   label: string;
   value: number;
   helper: string;
   icon: React.ReactNode;
-  tone: 'navy' | 'gold' | 'green' | 'blue';
-}) => {
-  const toneMap = {
-    navy: {
-      color: COLORS.navy,
-      background: COLORS.surfaceAlt
-    },
-    gold: {
-      color: COLORS.gold,
-      background: COLORS.goldLight
-    },
-    green: {
-      color: COLORS.green,
-      background: COLORS.greenBg
-    },
-    blue: {
-      color: COLORS.blue,
-      background: COLORS.blueBg
-    }
-  };
-
-  const current = toneMap[tone];
-
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        position: 'relative',
-        overflow: 'hidden',
-        p: 2.25,
-        minHeight: 126,
-        border: `1px solid ${COLORS.border}`,
-        borderRadius: 3,
-        background: COLORS.surface,
-        transition: 'all .2s ease',
-        '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: '0 12px 28px rgba(20, 48, 73, 0.08)'
-        },
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: 4,
-          height: '100%',
-          background: current.color
-        }
-      }}
-    >
-      <Stack
-        direction="row"
-        alignItems="flex-start"
-        justifyContent="space-between"
-        sx={{ height: '100%' }}
-      >
-        <Box>
-          <Typography
-            sx={{
-              fontSize: 12,
-              fontWeight: 700,
-              color: COLORS.textMuted,
-              textTransform: 'uppercase',
-              letterSpacing: '.06em'
-            }}
-          >
-            {label}
-          </Typography>
-
-          <Typography
-            sx={{
-              mt: 1,
-              fontSize: 31,
-              lineHeight: 1,
-              fontWeight: 800,
-              color: COLORS.text
-            }}
-          >
-            {value}
-          </Typography>
-
-          <Typography
-            sx={{
-              mt: 1,
-              fontSize: 12,
-              color: COLORS.textMuted
-            }}
-          >
-            {helper}
-          </Typography>
-        </Box>
-
-        <Box
-          sx={{
-            width: 44,
-            height: 44,
-            borderRadius: 2,
-            display: 'grid',
-            placeItems: 'center',
-            color: current.color,
-            background: current.background
-          }}
-        >
-          {icon}
-        </Box>
-      </Stack>
-    </Paper>
-  );
-};
+  tone?: 'navy' | 'gold' | 'green' | 'blue';
+}) => <MetricCard label={label} value={value} detail={helper} icon={icon} />;
 
 const SectionHeader = ({
   icon,
@@ -1209,113 +1102,24 @@ const HousekeepingManagerDashboard = () => {
           background: COLORS.background
         }}
       >
-        <Container
-          maxWidth="xl"
-          sx={{
-            py: { xs: 2.5, md: 4 },
-            px: { xs: 2, md: 3 }
-          }}
-        >
-          {/* ---------------------------------------------------------------- */}
-          {/* PAGE HEADER                                                      */}
-          {/* ---------------------------------------------------------------- */}
-
-          <Box
-            sx={{
-              mb: 3,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: { xs: 'flex-start', md: 'center' },
-              gap: 2,
-              flexDirection: { xs: 'column', md: 'row' }
-            }}
-          >
-            <Box>
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="center"
-                sx={{ mb: 0.75 }}
-              >
-                <Typography
-                  sx={{
-                    fontSize: 11,
-                    fontWeight: 800,
-                    letterSpacing: '.12em',
-                    color: COLORS.gold,
-                    textTransform: 'uppercase'
-                  }}
-                >
-                  OPERATIONS
-                </Typography>
-
-                <Box
-                  sx={{
-                    width: 5,
-                    height: 5,
-                    borderRadius: '50%',
-                    background: COLORS.gold
-                  }}
-                />
-
-                <Typography
-                  sx={{
-                    fontSize: 11,
-                    color: COLORS.textMuted
-                  }}
-                >
-                  Live
-                </Typography>
-              </Stack>
-
-              <Typography
-                sx={{
-                  fontSize: { xs: 27, md: 32 },
-                  fontWeight: 800,
-                  letterSpacing: '-.03em',
-                  color: COLORS.text
+        <Container maxWidth="xl" sx={{ px: 0 }}>
+          <PageHeader
+            title="Housekeeping"
+            subtitle="Manage room cleaning, assignments and final inspections."
+            actions={
+              <Button
+                variant="outlined"
+                startIcon={<RefreshRoundedIcon />}
+                onClick={() => {
+                  setIssuesKey((key) => key + 1);
+                  void load(true);
                 }}
+                disabled={refreshing}
               >
-                Housekeeping
-              </Typography>
-
-              <Typography
-                sx={{
-                  mt: 0.5,
-                  fontSize: 13,
-                  color: COLORS.textMuted
-                }}
-              >
-                Manage room cleaning, assignments and final inspections.
-              </Typography>
-            </Box>
-
-            <Button
-              variant="outlined"
-              startIcon={<RefreshRoundedIcon />}
-              onClick={() => {
-                setIssuesKey((key) => key + 1);
-                void load(true);
-              }}
-              disabled={refreshing}
-              sx={{
-                minHeight: 42,
-                px: 2,
-                borderRadius: 2,
-                textTransform: 'none',
-                fontWeight: 700,
-                borderColor: COLORS.border,
-                color: COLORS.navy,
-                background: '#fff',
-                '&:hover': {
-                  borderColor: COLORS.navy,
-                  background: COLORS.surfaceAlt
-                }
-              }}
-            >
-              {refreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-          </Box>
+                {refreshing ? 'Refreshing...' : 'Refresh'}
+              </Button>
+            }
+          />
 
           {error && (
             <Alert
