@@ -29,6 +29,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import { useAuthStore } from '../../store/authStore';
 import { SALES_STATUSES, naira, salesService, type PriceResult, type PricingProfile, type SalesStatus } from '../../services/sales.service';
+import { copyText } from '../../utils/copyText';
 
 const blankProfile: PricingProfile = {
   rooms: [30],
@@ -402,7 +403,7 @@ const SalesProfileEditor = () => {
                             </Button>
                             {shareUrl && (
                               <Tooltip title="Copy the link to send to the customer">
-                                <Button size="small" startIcon={<ContentCopyRounded />} onClick={() => navigator.clipboard?.writeText(shareUrl).then(() => setMessage({ type: 'success', text: 'Link copied.' }))}>
+                                <Button size="small" startIcon={<ContentCopyRounded />} onClick={() => void copyText(shareUrl).then((ok) => setMessage(ok ? { type: 'success', text: 'Link copied.' } : { type: 'error', text: `Your browser blocked copying. Copy this link by hand: ${shareUrl}` }))}>
                                   Copy share link
                                 </Button>
                               </Tooltip>
