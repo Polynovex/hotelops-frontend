@@ -24,23 +24,22 @@ import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormLink, salesService } from '../../services/sales.service';
+import { copyText } from '../../utils/copyText';
 
-const copy = async (text: string) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-};
+const copy = copyText;
 
 const useLinkActions = (setNote: (n: { type: 'success' | 'error' | 'info'; text: string } | null) => void) => {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['sales-form-links'] });
   return {
     copyLink: async (link: FormLink) => {
-      const ok = await copy(salesService.formLinkUrl(link.path));
-      setNote(ok ? { type: 'success', text: 'Link copied. Paste it into WhatsApp, email or a text message.' } : { type: 'error', text: 'Could not copy. Select the link and copy it by hand.' });
+      const url = salesService.formLinkUrl(link.path);
+      const ok = await copy(url);
+      setNote(
+        ok
+          ? { type: 'success', text: 'Link copied. Paste it into WhatsApp, email or a text message.' }
+          : { type: 'error', text: `Your browser blocked copying. Select this link and copy it by hand: ${url}` }
+      );
     },
     toggle: async (link: FormLink, isActive: boolean) => {
       await salesService.updateFormLink(link.id, { isActive });
@@ -127,8 +126,9 @@ export const FormLinksAdmin = ({ team }: { team: Array<{ id: string; firstName: 
       });
       await actions.refresh();
       setForm({ label: '', ownerId: '', partnerName: '', partnerEmail: '' });
-      const ok = await copy(salesService.formLinkUrl(link.path));
-      setNote({ type: 'success', text: `Link “${link.label}” made${ok ? ' and copied' : ''}.` });
+      const url = salesService.formLinkUrl(link.path);
+      const ok = await copy(url);
+      setNote({ type: 'success', text: `Link “${link.label}” made${ok ? ' and copied' : ''}: ${url}` });
     } catch (e: any) {
       setNote({ type: 'error', text: e?.response?.data?.error === 'VALIDATION' ? 'Check the name and email.' : 'Could not make the link.' });
     } finally {
@@ -190,8 +190,8 @@ export const FormLinksAdmin = ({ team }: { team: Array<{ id: string; firstName: 
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {link.label}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', textTransform: 'none', letterSpacing: 0 }}>
-                      {link.path}
+                    <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', textTransform: 'none', letterSpacing: 0, wordBreak: 'break-all', userSelect: 'all' }}>
+                      {salesService.formLinkUrl(link.path)}
                     </Typography>
                   </TableCell>
                   <TableCell>
