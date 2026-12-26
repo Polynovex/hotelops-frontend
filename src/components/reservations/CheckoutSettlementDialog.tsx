@@ -24,12 +24,16 @@ import {
 import { reservationOpsService, type ReservationBill } from '../../services/operations';
 import { usePermissionStore } from '../../store/permissionStore';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { printReceipt, receiptApi } from '../../utils/receipt';
+import PrintRoundedIcon from '@mui/icons-material/PrintRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 
 /**
  * Check-out: every bill posted to the room is listed with its status. The
  * guest settles everything at once, or chosen charges independently, by any
  * method. Check-out unlocks once nothing is owed; a manager may check out
- * with a balance, giving a reason.
+ * with a balance, giving a reason. Once checked out, the receipt for the
+ * stay (room and everything sent to the room) is one click away.
  */
 
 const METHODS: Array<[string, string]> = [
@@ -58,6 +62,9 @@ const CheckoutSettlementDialog: React.FC<{
   const [notice, setNotice] = useState('');
   /** Set when check-out is on hold for something other than money (charges or damage awaiting a manager, inspection). */
   const [held, setHeld] = useState(false);
+  /** After check-out: the stay's latest payment, whose receipt lists the whole bill. */
+  const [done, setDone] = useState<{ receiptId: string | null; receiptNumber: string | null } | null>(null);
+  const [printing, setPrinting] = useState(false);
 
   const load = useCallback(async () => {
     if (!reservationId) return;
@@ -76,6 +83,7 @@ const CheckoutSettlementDialog: React.FC<{
     setError('');
     setNotice('');
     setHeld(false);
+    setDone(null);
     void load();
   }, [load]);
 
@@ -117,7 +125,9 @@ const CheckoutSettlementDialog: React.FC<{
     setError('');
     try {
       await reservationOpsService.checkOut(reservationId, owed || held ? { overrideReason: overrideReason.trim() } : {});
-      onCheckedOut();
+      const payments = await receiptApi.forBooking(reservationId).catch(() => []);
+      const last = payments[payments.length - 1];
+      setDone({ receiptId: last?.id ?? null, receiptNumber: last?.receiptNumber ?? null });
     } catch (err) {
       if ((err as { response?: { data?: { error?: string } } })?.response?.data?.error === 'CHECKOUT_NOT_READY') setHeld(true);
       setError(getApiErrorMessage(err, 'Could not check out'));
@@ -125,6 +135,46 @@ const CheckoutSettlementDialog: React.FC<{
       setBusy(false);
     }
   };
+
+  const print = async () => {
+    if (!done?.receiptId) return;
+    setPrinting(true);
+    setError('');
+    try {
+      await printReceipt(await receiptApi.forTransaction(done.receiptId));
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not print the receipt'));
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <Dialog open={Boolean(reservationId)} onClose={onCheckedOut} fullWidth maxWidth="xs">
+        <DialogContent sx={{ textAlign: 'center', pt: 4 }}>
+          <CheckCircleRoundedIcon color="success" sx={{ fontSize: 56 }} />
+          <Typography variant="h6" fontWeight={800} sx={{ mt: 1 }}>
+            {bill ? `${bill.booking.guestName} has checked out` : 'Checked out'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            {done.receiptId
+              ? `Receipt ${done.receiptNumber} lists the room and every bill sent to it.`
+              : 'No payment was taken on this stay, so there is no receipt to print.'}
+          </Typography>
+          {error && <Alert severity="error" sx={{ mt: 2, textAlign: 'left' }} onClose={() => setError('')}>{error}</Alert>}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3, justifyContent: 'center', gap: 1 }}>
+          <Button onClick={onCheckedOut}>Done</Button>
+          {done.receiptId && (
+            <Button variant="contained" autoFocus startIcon={<PrintRoundedIcon />} onClick={() => void print()} disabled={printing}>
+              {printing ? 'Preparing…' : 'Print receipt'}
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={Boolean(reservationId)} onClose={() => !busy && onClose()} fullWidth maxWidth="md">
