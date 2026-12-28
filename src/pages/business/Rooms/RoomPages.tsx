@@ -1233,6 +1233,8 @@ const actionError = (err: unknown, fallback: string) =>
 
 export const RoomTypeListPage = () => {
   const navigate = useNavigate();
+  // Managers see the room types; only the owner changes them (as the API allows).
+  const canEdit = useAuthStore((state) => String(state.user?.role || '').toUpperCase()) === 'BUSINESS_ADMIN';
   const { enqueueSnackbar } = useSnackbar();
   const [rows, setRows] = useState<RoomTypeRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1304,7 +1306,7 @@ export const RoomTypeListPage = () => {
             <Typography variant="h4" sx={{ fontWeight: 700 }}>Room Types</Typography>
             <Typography variant="body2" color="text.secondary">Room configuration catalog for PMS setup.</Typography>
           </Box>
-          <Button variant="contained" onClick={() => navigate('/business/rooms/types/create')}>Add Room Type</Button>
+          {canEdit && <Button variant="contained" onClick={() => navigate('/business/rooms/types/create')}>Add Room Type</Button>}
         </Stack>
 
         {loading && <LogoLoader inline minHeight={160} />}
@@ -1336,11 +1338,11 @@ export const RoomTypeListPage = () => {
               minWidth: 100,
               render: (row) => (row.isActive ? 'Yes' : 'No')
             },
-            {
+            ...(canEdit ? [{
               key: 'actions',
               label: 'Action',
               minWidth: 90,
-              render: (row) => (
+              render: (row: RoomTypeRecord) => (
                 <RowActionsMenu
                   subject={row.name}
                   actions={[
@@ -1364,7 +1366,7 @@ export const RoomTypeListPage = () => {
                   ]}
                 />
               )
-            }
+            }] : [])
           ]}
         />
 

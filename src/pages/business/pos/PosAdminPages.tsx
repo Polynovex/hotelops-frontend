@@ -27,6 +27,9 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import Layout from '../../../components/Layout';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { usePlanStore } from '../../../store/planStore';
+import { useAuthStore } from '../../../store/authStore';
 import DataTable from '../../../components/common/DataTable';
 import { api } from '../../../services/api';
 import { posItemImage } from '../../../utils/posItemImage';
@@ -43,6 +46,28 @@ const OUTLET_TYPES = [
   { value: 'POOLSIDE', label: 'Poolside' },
   { value: 'SPA', label: 'Spa' }
 ];
+
+/** The Banquet outlet comes with Events & Banquet and is set up automatically. */
+const NEW_OUTLET_TYPES = OUTLET_TYPES.filter((entry) => entry.value !== 'BANQUET');
+
+/**
+ * The plan's outlet allowance (Starter 1, Professional 5). Banquet and add-on
+ * outlets are not counted. The server refuses the extra outlet either way.
+ */
+const useOutletAllowance = () => {
+  const limits = usePlanStore((state) => state.limits);
+  const userId = useAuthStore((state) => state.user?.id);
+  const loadPlan = usePlanStore((state) => state.load);
+  const outlets = limits?.outlets;
+  const atLimit = Boolean(outlets && outlets.limit !== null && outlets.used >= outlets.limit);
+  const note = outlets && outlets.limit !== null
+    ? atLimit
+      ? `Your plan includes ${outlets.limit} outlet${outlets.limit === 1 ? '' : 's'}. Upgrade to create more outlets.`
+      : `${outlets.used} of ${outlets.limit} outlet${outlets.limit === 1 ? '' : 's'} on your plan used.`
+    : '';
+  const refresh = () => (userId ? loadPlan(userId, true) : Promise.resolve());
+  return { atLimit, note, refresh };
+};
 
 const outletTypeLabel = (value: string) =>
   OUTLET_TYPES.find((entry) => entry.value === value)?.label
@@ -64,6 +89,7 @@ const tableStatusColor = (status: PosTableRecord['status']) => {
 };
 
 export const PosOutletsPage = () => {
+  const allowance = useOutletAllowance();
   const [rows, setRows] = useState<Outlet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -104,6 +130,7 @@ export const PosOutletsPage = () => {
     setSaving(true);
     try {
       await posService.createOutlet({ name: name.trim(), type });
+      void allowance.refresh();
       setToast(`${name.trim()} created`);
       setName('');
       setType('RESTAURANT');
@@ -145,6 +172,7 @@ export const PosOutletsPage = () => {
   const toggleActive = async (outlet: Outlet) => {
     try {
       await posService.updateOutlet(outlet.id, { isActive: !outlet.isActive });
+      void allowance.refresh();
       setToast(outlet.isActive ? `${outlet.name} deactivated` : `${outlet.name} reactivated`);
       await load();
     } catch (err) {
@@ -202,19 +230,25 @@ export const PosOutletsPage = () => {
                 sx={{ minWidth: { md: 200 } }}
                 fullWidth
               >
-                {OUTLET_TYPES.map((entry) => (
+                {NEW_OUTLET_TYPES.map((entry) => (
                   <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>
                 ))}
               </TextField>
               <Button
                 type="submit"
                 variant="contained"
-                disabled={saving || !name.trim()}
+                disabled={saving || !name.trim() || allowance.atLimit}
                 sx={{ minWidth: { md: 160 } }}
               >
                 {saving ? 'Saving…' : 'Create Outlet'}
               </Button>
             </Stack>
+            {allowance.note && (
+              <Typography variant="caption" color={allowance.atLimit ? 'warning.main' : 'text.secondary'} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
+                {allowance.atLimit && <LockOutlinedIcon sx={{ fontSize: 14 }} />}
+                {allowance.note}
+              </Typography>
+            )}
           </Box>
         </Paper>
 
@@ -485,6 +519,7 @@ const SetupChips = ({
 );
 
 export const PosMenuManagementPage = () => {
+  const allowance = useOutletAllowance();
   const [outlets, setOutlets] = useState<Outlet[]>([]);
   const [items, setItems] = useState<PosMenuItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -646,6 +681,7 @@ export const PosMenuManagementPage = () => {
     }
     try {
       const created = await posService.createOutlet({ name: outletName, type: newOutletType });
+      void allowance.refresh();
       setToast(`Outlet "${outletName}" added`);
       setNewOutletName('');
       setNewOutletType('RESTAURANT');
@@ -817,10 +853,16 @@ export const PosMenuManagementPage = () => {
               </Typography>
               <Stack direction="row" spacing={1}>
                 <TextField size="small" label="New Outlet" value={newOutletName} onChange={(event) => setNewOutletName(event.target.value)} fullWidth />
-                <Button variant="outlined" onClick={() => void addOutlet()}>Add</Button>
+                <Button variant="outlined" disabled={allowance.atLimit} onClick={() => void addOutlet()}>Add</Button>
               </Stack>
+              {allowance.note && (
+                <Typography variant="caption" color={allowance.atLimit ? 'warning.main' : 'text.secondary'} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.75 }}>
+                  {allowance.atLimit && <LockOutlinedIcon sx={{ fontSize: 14 }} />}
+                  {allowance.note}
+                </Typography>
+              )}
               <TextField select size="small" label="Type" value={newOutletType} onChange={(event) => setNewOutletType(event.target.value)} fullWidth sx={{ mt: 1.5 }}>
-                {OUTLET_TYPES.map((entry) => (
+                {NEW_OUTLET_TYPES.map((entry) => (
                   <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>
                 ))}
               </TextField>

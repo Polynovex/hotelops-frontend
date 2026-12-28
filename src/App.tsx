@@ -1058,7 +1058,7 @@ function App() {
               <Route
                 path="/business/rooms/types"
                 element={
-                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']}>
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN', 'MANAGER']}>
                     <RoomTypeListPage />
                   </ProtectedRoute>
                 }

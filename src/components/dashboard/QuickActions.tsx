@@ -51,7 +51,7 @@ const QuickActions = ({ actions }: { actions: QuickAction[] }) => {
             sx={{
               p: 2,
               cursor: 'pointer',
-              borderRadius: 3,
+              borderRadius: '12px',
               minHeight: 108,
               display: 'flex',
               flexDirection: 'column',
@@ -79,7 +79,7 @@ const QuickActions = ({ actions }: { actions: QuickAction[] }) => {
               sx={{
                 width: 34,
                 height: 34,
-                borderRadius: 2,
+                borderRadius: '10px',
                 display: 'grid',
                 placeItems: 'center',
                 color: action.primary ? brand.goldDark : theme.palette.text.secondary,

@@ -4,16 +4,41 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../Layout';
 import { FEATURE_LABEL, usePlanStore } from '../../store/planStore';
 
-/** Shown in place of a page the business's plan does not include. */
-/** Add-ons are switched on per business; the rest come with a plan. */
-const ADD_ON_FEATURES = new Set(['EVENTS', 'MINIBAR', 'HR']);
-const PLANS_WITH: Record<string, string> = { PROMOTIONS: 'Professional and Enterprise plans', FULL_FINANCE: 'Professional and Enterprise plans', LOYALTY: 'Enterprise plan' };
+/**
+ * Shown in place of a page the business's plan does not include.
+ *
+ * Banquet & events and minibar are add-ons, but only for Professional and
+ * up; HR is part of Professional and up and then switched on per business.
+ * Everything else comes with a plan.
+ */
+const ADD_ON_FEATURES = new Set(['EVENTS', 'MINIBAR']);
+const PRO = 'Professional and Enterprise plans';
+const PLANS_WITH: Record<string, string> = {
+  PROMOTIONS: PRO,
+  FULL_FINANCE: PRO,
+  HR: PRO,
+  ADVANCED_REPORTS: PRO,
+  EVENTS: PRO,
+  MINIBAR: PRO,
+  LOYALTY: 'Enterprise plan',
+  MULTI_PROPERTY: 'Enterprise plan'
+};
 
 const PlanUpgradeNotice = ({ feature }: { feature: string }) => {
   const navigate = useNavigate();
   const plan = usePlanStore((state) => state.plan);
-  const isAddOn = ADD_ON_FEATURES.has(feature);
-  const title = feature === 'HR' ? 'HR & payroll is not switched on' : isAddOn ? 'Add-on not switched on' : feature === 'PROMOTIONS' || feature === 'FULL_FINANCE' ? 'Available on Professional' : 'Available on Enterprise';
+  const addOnsAvailable = usePlanStore((state) => state.addOnsAvailable);
+  const isEnterprise = plan?.code === 'E';
+  const isProfessional = plan?.code === 'M' || isEnterprise;
+  const label = FEATURE_LABEL[feature] ?? 'This feature';
+  // On a plan that already includes it, it only needs switching on.
+  const needsSwitchOn = (ADD_ON_FEATURES.has(feature) && addOnsAvailable) || (feature === 'HR' && isProfessional);
+  const title = needsSwitchOn
+    ? `${label} is not switched on`
+    : (PLANS_WITH[feature] ?? 'Enterprise plan') === PRO ? 'Available on Professional' : 'Available on Enterprise';
+  const body = needsSwitchOn
+    ? `${label} is not switched on for your business. Contact HotelOpX to add it.`
+    : `${label} comes with the ${PLANS_WITH[feature] ?? 'Enterprise plan'}${plan?.name ? `. Your business is on ${plan.name}` : ''}. Upgrade to use it.`;
   return (
     <Layout>
       <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
@@ -24,12 +49,10 @@ const PlanUpgradeNotice = ({ feature }: { feature: string }) => {
             </Box>
             <Typography variant="h5" fontWeight={800}>{title}</Typography>
             <Typography color="text.secondary">
-              {isAddOn
-                ? `${FEATURE_LABEL[feature] ?? 'This add-on'} is not switched on for your business. Contact HotelOpX to add it.`
-                : `${FEATURE_LABEL[feature] ?? 'This feature'} comes with the ${PLANS_WITH[feature] ?? 'Enterprise plan'}${plan?.name ? `. Your business is on ${plan.name}` : ''}. Contact HotelOpX to upgrade.`}
+              {body}
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <Button variant="contained" onClick={() => navigate('/business/subscription')}>See plans</Button>
+              <Button variant="contained" onClick={() => navigate('/business/subscription')}>{needsSwitchOn ? 'See my plan' : 'See plans and upgrade'}</Button>
               <Button onClick={() => navigate(-1)}>Go back</Button>
             </Stack>
           </Stack>

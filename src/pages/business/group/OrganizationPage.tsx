@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import {
   Alert,
   Autocomplete,
@@ -343,7 +344,12 @@ const OrganizationPage = () => {
             </Typography>
           </Box>
           {isOwner && (
-            <Button variant="contained" onClick={() => setAdding(true)}>
+            <Button
+              variant="contained"
+              disabled={Boolean(subscription && !subscription.multiPropertyAllowed)}
+              startIcon={subscription && !subscription.multiPropertyAllowed ? <LockOutlinedIcon /> : undefined}
+              onClick={() => setAdding(true)}
+            >
               Add property
             </Button>
           )}
@@ -356,7 +362,7 @@ const OrganizationPage = () => {
         )}
         {isOwner && subscription && !subscription.multiPropertyAllowed && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            Your plan covers one property. Contact us or upgrade to add more.
+            Multiple properties come with the Enterprise plan. Upgrade to add more properties.
           </Alert>
         )}
 

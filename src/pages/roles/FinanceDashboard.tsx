@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, Divider, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { ApartmentOutlined, CalendarMonthOutlined, EventAvailableOutlined, KingBedOutlined, NightsStayOutlined, PaymentsOutlined } from '@mui/icons-material';
+import { designTokens as dt } from '../../theme/theme';
+import { useAuthStore } from '../../store/authStore';
+import { usePlanStore } from '../../store/planStore';
 import { useNavigate } from 'react-router-dom';
 import AccountBalanceWalletRounded from '@mui/icons-material/AccountBalanceWalletRounded';
 import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
@@ -8,16 +12,17 @@ import PointOfSaleRounded from '@mui/icons-material/PointOfSaleRounded';
 import FactCheckRounded from '@mui/icons-material/FactCheckRounded';
 import BalanceRounded from '@mui/icons-material/BalanceRounded';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
-import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import {
   DashboardShell,
   MetricCard,
   MetricGrid,
   QuickActions,
   SectionBlock,
-  ShiftStatusBar
+  ShiftStatusBar,
+  StatRows,
+  panelSx
 } from '../../components/dashboard';
-import type { QuickAction } from '../../components/dashboard';
+import type { QuickAction, StatRowItem } from '../../components/dashboard';
 import { DashboardOverview, dashboardService } from '../../services/api';
 import { financeService } from '../../services/finance.service';
 import { formatCurrency } from '../../utils/formatters';
@@ -44,6 +49,9 @@ interface ExpenseSummary {
  */
 const FinanceDashboard = () => {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  // Trial balance and the full ledger are Professional and up.
+  const fullFinance = usePlanStore((state) => state.has('FULL_FINANCE'));
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [expenses, setExpenses] = useState<ExpenseSummary | null>(null);
@@ -92,43 +100,50 @@ const FinanceDashboard = () => {
       icon: HistoryRounded,
       onClick: () => navigate('/business/finance/transactions')
     },
-    {
-      label: 'Trial balance',
-      hint: 'Account balances',
-      icon: BalanceRounded,
-      onClick: () => navigate('/business/finance/trial-balance')
-    },
+    ...(fullFinance
+      ? [{
+          label: 'Trial balance',
+          hint: 'Account balances',
+          icon: BalanceRounded,
+          // Was /business/finance/trial-balance, which no route matches.
+          onClick: () => navigate('/accountant/trial-balance')
+        }]
+      : []),
     {
       label: 'Revenue report',
       hint: 'By day and source',
       icon: TrendingUpRounded,
-      onClick: () => navigate('/business/finance/revenue')
+      onClick: () => navigate('/accountant/revenue')
     },
     {
       label: 'Night audit',
       hint: 'Close the day',
       icon: FactCheckRounded,
-      onClick: () => navigate('/business/dashboard')
+      // Was the owner's dashboard.
+      onClick: () => navigate('/accountant/night-audit/run')
     }
+  ];
+
+  const attentionRows: StatRowItem[] = [
+    { label: 'Expenses awaiting approval', helper: expenses ? 'Need sign-off' : 'Not available for your role', value: expenses ? pendingCount : '—', icon: FactCheckRounded, color: pendingCount > 0 ? dt.red : dt.green, onClick: () => navigate('/business/finance/expenses') },
+    { label: 'Payment book', helper: 'Approved payments to pay', value: 'Open', icon: PaymentsOutlined, color: dt.violet, onClick: () => navigate('/business/finance/payments') },
+    { label: 'Daily record', helper: "Today's takings and banking", value: 'Open', icon: CalendarMonthOutlined, color: dt.blue, onClick: () => navigate('/business/finance/daily-records') },
+    { label: 'Night audit', helper: 'Close the business day', value: 'Run', icon: NightsStayOutlined, color: '#E8A317', onClick: () => navigate('/accountant/night-audit/status') }
+  ];
+
+  const contextRows: StatRowItem[] = [
+    { label: 'Occupancy', helper: `${overview?.widgets.occupiedRooms ?? 0} of ${overview?.widgets.totalRooms ?? 0} rooms sold`, value: `${Math.round(overview?.widgets.occupancyRate ?? 0)}%`, icon: ApartmentOutlined, color: dt.blue },
+    { label: 'Guests in house', helper: 'Driving F&B and incidental spend', value: overview?.widgets.inHouseGuests ?? 0, icon: KingBedOutlined, color: dt.green },
+    { label: 'Arrivals today', helper: 'Expected to check in and post charges', value: overview?.widgets.arrivalsToday ?? 0, icon: EventAvailableOutlined, color: '#E8A317' }
   ];
 
   return (
     <DashboardShell
       eyebrow="Finance"
-      title="The books, today."
+      title={`Welcome back, ${user?.firstName?.trim() || 'there'}`}
       subtitle="Revenue in, money out, and anything waiting on your decision."
-      actions={
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<RefreshRounded />}
-          onClick={() => void load()}
-          disabled={loading}
-          sx={{ minHeight: 38 }}
-        >
-          Refresh
-        </Button>
-      }
+      onRefresh={() => void load()}
+      refreshing={loading}
     >
       <ShiftStatusBar />
 
@@ -138,7 +153,7 @@ const FinanceDashboard = () => {
         </Alert>
       ) : null}
 
-      <SectionBlock title="Money" description="Figures for the current business day and month to date.">
+      <SectionBlock title="Money today">
         <MetricGrid>
           <MetricCard
             label="Revenue today"
@@ -178,61 +193,29 @@ const FinanceDashboard = () => {
         </MetricGrid>
       </SectionBlock>
 
-      <SectionBlock title="Quick actions" description="Daily finance tasks.">
+      <SectionBlock title="Quick actions">
         <QuickActions actions={actions} />
       </SectionBlock>
 
-      <SectionBlock
-        title="Occupancy context"
-        description="Revenue is easier to read next to how full the property was."
-      >
-        <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-          <Stack divider={<Divider flexItem />}>
-            <ContextRow
-              label="Occupancy"
-              value={`${Math.round(overview?.widgets.occupancyRate ?? 0)}%`}
-              hint={`${overview?.widgets.occupiedRooms ?? 0} of ${overview?.widgets.totalRooms ?? 0} rooms sold`}
-            />
-            <ContextRow
-              label="Guests in house"
-              value={String(overview?.widgets.inHouseGuests ?? 0)}
-              hint="Driving food, beverage and incidental spend"
-            />
-            <ContextRow
-              label="Arrivals today"
-              value={String(overview?.widgets.arrivalsToday ?? 0)}
-              hint="Expected to check in and post charges"
-            />
-          </Stack>
-        </Card>
-      </SectionBlock>
+      {/* Two panels, as on the owner dashboard */}
+      <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} alignItems="stretch">
+        <Paper sx={{ ...panelSx, flex: 1, minWidth: 0, p: 2.5 }}>
+          <Box sx={{ pb: 1 }}>
+            <Typography variant="h6">Needs your attention</Typography>
+            <Typography variant="body2" color="text.secondary">Approvals, payments and closing the day.</Typography>
+          </Box>
+          <StatRows rows={attentionRows} />
+        </Paper>
+        <Paper sx={{ ...panelSx, width: { xs: '100%', lg: 340 }, flexShrink: 0, p: 2.5 }}>
+          <Box sx={{ pb: 1 }}>
+            <Typography variant="h6">Occupancy · Today</Typography>
+            <Typography variant="body2" color="text.secondary">Revenue reads better next to how full the house is.</Typography>
+          </Box>
+          <StatRows rows={contextRows} />
+        </Paper>
+      </Stack>
     </DashboardShell>
   );
 };
-
-const ContextRow = ({ label, value, hint }: { label: string; value: string; hint: string }) => (
-  <Stack
-    direction="row"
-    alignItems="center"
-    justifyContent="space-between"
-    spacing={2}
-    sx={{ px: 2.25, py: 1.75 }}
-  >
-    <Box>
-      <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{label}</Typography>
-      <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{hint}</Typography>
-    </Box>
-    <Typography
-      sx={{
-        fontFamily: '"Inter", system-ui, sans-serif',
-        fontVariantNumeric: 'tabular-nums',
-        fontSize: 22,
-        fontWeight: 700
-      }}
-    >
-      {value}
-    </Typography>
-  </Stack>
-);
 
 export default FinanceDashboard;

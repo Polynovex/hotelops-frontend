@@ -1,53 +1,67 @@
 import React from 'react';
-import { Box, Container, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
+import { CalendarTodayOutlined, RefreshRounded } from '@mui/icons-material';
+import { format } from 'date-fns';
 import Layout from '../Layout';
 
 interface DashboardShellProps {
-  /** Small uppercase line above the title: where the user is. */
-  eyebrow: string;
+  /** Where the user is (kept for screen readers and older callers). */
+  eyebrow?: string;
   title: string;
   /** One line naming what this screen is for. */
   subtitle?: string;
-  /** Status chips, a refresh control, a date — sits opposite the title. */
+  /** Extra controls, shown before the date and Refresh. */
   actions?: React.ReactNode;
+  /** Shows the owner dashboard's Refresh button. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
   children: React.ReactNode;
 }
 
 /**
- * The frame every role dashboard sits in.
- *
- * Exists so the nine landing screens share one rhythm — the same page padding,
- * the same distance from title to first card, the same maximum width — instead
- * of each page inventing its own and drifting apart. The heading is rendered
- * once, here; pages that also printed their own title ended up showing it
- * twice.
+ * The frame every role dashboard sits in, in the owner dashboard's pattern:
+ * "Welcome back" heading with a one-line purpose, the date pill and a Refresh
+ * button opposite, and one spacing scale down the page. Keeping it here means
+ * the receptionist's, accountant's and housekeeper's screens read as the same
+ * product as the owner's, and cannot drift apart again.
  */
-const DashboardShell = ({ title, subtitle, actions, children }: DashboardShellProps) => (
+const DashboardShell = ({ eyebrow, title, subtitle, actions, onRefresh, refreshing, children }: DashboardShellProps) => (
   <Layout>
-    <Container maxWidth="xl" disableGutters>
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', md: 'center' }}
-        spacing={2}
-        sx={{ mb: 3 }}
-      >
-        <Box>
-          <Typography variant="h4" component="h1" sx={{ textWrap: 'balance' }}>
+    <Stack spacing={3} aria-label={eyebrow}>
+      <Stack direction={{ xs: 'column', md: 'row' }} alignItems={{ md: 'center' }} justifyContent="space-between" spacing={2}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h4" component="h1">
             {title}
           </Typography>
           {subtitle ? (
-            <Typography variant="body1" sx={{ mt: 0.5, color: 'text.secondary', maxWidth: '62ch' }}>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
               {subtitle}
             </Typography>
           ) : null}
         </Box>
-        {actions ? <Box sx={{ flexShrink: 0 }}>{actions}</Box> : null}
+        <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
+          {actions}
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{ bgcolor: 'background.paper', border: (t) => `1px solid ${t.palette.divider}`, borderRadius: '10px', px: 1.5, py: 1.25 }}
+          >
+            <CalendarTodayOutlined sx={{ fontSize: 16 }} />
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today</Typography>
+            <Box sx={{ width: '1px', height: 16, bgcolor: 'divider' }} />
+            <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(), 'dd MMM yyyy')}</Typography>
+          </Stack>
+          {onRefresh ? (
+            <Button variant="contained" color="secondary" startIcon={<RefreshRounded />} onClick={onRefresh} disabled={refreshing}>
+              Refresh
+            </Button>
+          ) : null}
+        </Stack>
       </Stack>
 
-      {/* One spacing scale down the page, so sections never collide or drift. */}
-      <Stack spacing={3}>{children}</Stack>
-    </Container>
+      {children}
+    </Stack>
   </Layout>
 );
 
