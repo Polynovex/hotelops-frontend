@@ -13,7 +13,7 @@ const MetricGrid = ({ children, min = 200 }: { children: React.ReactNode; min?: 
     sx={{
       display: 'grid',
       gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`,
-      gap: 2
+      gap: 2.5
     }}
   >
     {children}

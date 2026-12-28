@@ -1,44 +1,65 @@
 import React from 'react';
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, Typography } from '@mui/material';
 
 interface SectionBlockProps {
   title: string;
   /** Why this section is here, when the title alone is not enough. */
   description?: string;
   action?: React.ReactNode;
+  /**
+   * A panel, as on the owner dashboard: the title sits inside a bordered
+   * card with the content. Leave off for a row of figure cards or quick
+   * actions, which sit on the page ground under a plain heading.
+   */
+  card?: boolean;
+  /** Padding inside the card; 0 when the content runs edge to edge (lists). */
+  dense?: boolean;
   children: React.ReactNode;
 }
 
-/**
- * A titled group within a dashboard.
- *
- * The title is a plain sans heading rather than the display serif: the page
- * already has one serif heading at the top, and repeating it at every section
- * flattens the hierarchy instead of building one.
- */
-const SectionBlock = ({ title, description, action, children }: SectionBlockProps) => (
-  <Box component="section">
-    <Stack
-      direction="row"
-      alignItems="flex-end"
-      justifyContent="space-between"
-      spacing={2}
-      sx={{ mb: 1.75 }}
-    >
-      <Box>
-        <Typography sx={{ fontSize: 16, fontWeight: 700, letterSpacing: '-.01em' }}>
-          {title}
-        </Typography>
+/** The owner dashboard's panel: 12px corners, a hairline border, no shadow. */
+export const panelSx = {
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
+  borderRadius: '12px',
+  boxShadow: 'none'
+} as const;
+
+/** A titled group within a dashboard, styled like the owner dashboard's sections. */
+const SectionBlock = ({ title, description, action, card = false, dense = false, children }: SectionBlockProps) => {
+  const heading = (
+    <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: card ? 2 : 1.5, px: card && dense ? 2.5 : 0, pt: card && dense ? 2.5 : 0 }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        {card ? (
+          <Typography variant="h6">{title}</Typography>
+        ) : (
+          <Typography sx={{ fontSize: '1rem', fontWeight: 600, lineHeight: '24px' }}>{title}</Typography>
+        )}
         {description ? (
-          <Typography sx={{ fontSize: 13.5, color: 'text.secondary', mt: 0.25 }}>
+          <Typography variant="body2" color="text.secondary">
             {description}
           </Typography>
         ) : null}
       </Box>
       {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
     </Stack>
-    {children}
-  </Box>
-);
+  );
+
+  if (card) {
+    return (
+      <Paper component="section" sx={{ ...panelSx, p: dense ? 0 : 2.5, overflow: 'hidden' }}>
+        {heading}
+        {children}
+      </Paper>
+    );
+  }
+  return (
+    <Box component="section">
+      {heading}
+      {children}
+    </Box>
+  );
+};
 
 export default SectionBlock;

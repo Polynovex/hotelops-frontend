@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, Chip, Divider, Stack, Typography, useTheme } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { BlockRounded, EventAvailableOutlined, EventNoteOutlined, KingBedOutlined, MeetingRoomOutlined } from '@mui/icons-material';
+import { format } from 'date-fns';
+import { designTokens as dt } from '../../theme/theme';
 import { useNavigate } from 'react-router-dom';
 import LoginRounded from '@mui/icons-material/LoginRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
@@ -10,16 +12,18 @@ import PeopleAltRounded from '@mui/icons-material/PeopleAltRounded';
 import CleaningServicesRounded from '@mui/icons-material/CleaningServicesRounded';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import BadgeRounded from '@mui/icons-material/BadgeRounded';
-import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import {
   DashboardShell,
   MetricCard,
   MetricGrid,
   QuickActions,
   SectionBlock,
-  ShiftStatusBar
+  ShiftStatusBar,
+  StatRows,
+  RoomStatusPanel,
+  panelSx
 } from '../../components/dashboard';
-import type { QuickAction } from '../../components/dashboard';
+import type { QuickAction, StatRowItem } from '../../components/dashboard';
 import { DashboardOverview, dashboardService } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -37,10 +41,8 @@ import { getApiErrorMessage } from '../../utils/apiError';
  * front-desk roles are authorised for it, so nothing here is estimated.
  */
 const ReceptionDashboard = () => {
-  const theme = useTheme();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const isDark = theme.palette.mode === 'dark';
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,12 +68,6 @@ const ReceptionDashboard = () => {
   const rooms = overview?.roomStatus;
 
   const firstName = user?.firstName?.trim() || 'there';
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
 
   const actions: QuickAction[] = [
     {
@@ -124,23 +120,32 @@ const ReceptionDashboard = () => {
   const sellable = rooms?.vacant ?? 0;
   const occupancy = widgets?.occupancyRate ?? 0;
 
+  const activityIcon = (type: string) =>
+    type === 'CHECK_IN'
+      ? { icon: LoginRounded, color: dt.green }
+      : type === 'CHECK_OUT'
+        ? { icon: LogoutRounded, color: dt.violet }
+        : type === 'CANCEL_RESERVATION'
+          ? { icon: BlockRounded, color: dt.red }
+          : type === 'UPDATE_RESERVATION'
+            ? { icon: EventNoteOutlined, color: dt.blue }
+            : { icon: KingBedOutlined, color: '#E8A317' };
+
+  const deskRows: StatRowItem[] = [
+    { label: 'Ready to sell', helper: 'Vacant and clean', value: sellable, icon: MeetingRoomOutlined, color: dt.green, onClick: () => navigate('/business/rooms/status-board') },
+    { label: 'Needs housekeeping', helper: 'Dirty or out of order', value: needsAttention, icon: CleaningServicesRounded, color: needsAttention > 0 ? dt.red : dt.textMuted, onClick: () => navigate('/business/rooms/status-board') },
+    { label: 'Arrivals today', helper: 'Guests expected today', value: widgets?.arrivalsToday ?? 0, icon: EventAvailableOutlined, color: '#E8A317', onClick: () => navigate('/business/reservations/arrivals') },
+    { label: 'In-house guests', helper: 'Currently staying', value: widgets?.inHouseGuests ?? 0, icon: KingBedOutlined, color: dt.green, onClick: () => navigate('/business/reservations/in-house') },
+    { label: 'Due out', helper: 'Requires attention', value: rooms?.dueOut ?? 0, icon: LogoutRounded, color: '#F08A24', onClick: () => navigate('/business/reservations/departures') }
+  ];
+
   return (
     <DashboardShell
       eyebrow="Front desk"
-      title={`${greeting}, ${firstName}.`}
+      title={`Welcome back, ${firstName}`}
       subtitle="Everything the desk needs for today, in the order the day happens."
-      actions={
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<RefreshRounded />}
-          onClick={() => void load()}
-          disabled={loading}
-          sx={{ minHeight: 38 }}
-        >
-          Refresh
-        </Button>
-      }
+      onRefresh={() => void load()}
+      refreshing={loading}
     >
       <ShiftStatusBar />
 
@@ -150,10 +155,7 @@ const ReceptionDashboard = () => {
         </Alert>
       ) : null}
 
-      <SectionBlock
-        title="Today at a glance"
-        description="Live from the property management system."
-      >
+      <SectionBlock title="Today at a glance">
         <MetricGrid>
           <MetricCard
             label="Arrivals today"
@@ -192,155 +194,61 @@ const ReceptionDashboard = () => {
         </MetricGrid>
       </SectionBlock>
 
-      <SectionBlock title="Quick actions" description="The things the desk does most.">
+      <SectionBlock title="Quick actions">
         <QuickActions actions={actions} />
       </SectionBlock>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
-          gap: { xs: 3, md: 3.5 },
-          alignItems: 'start'
-        }}
-      >
-        <SectionBlock
-          title="Room readiness"
-          description="What you can sell right now."
-          action={
-            <Button size="small" onClick={() => navigate('/business/rooms/status-board')}>
-              Status board
-            </Button>
-          }
-        >
-          <Card elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-            <Stack divider={<Divider flexItem />}>
-              <RoomRow
-                label="Ready to sell"
-                value={sellable}
-                tone="good"
-                hint="Vacant and clean"
-              />
-              <RoomRow
-                label="Needs housekeeping"
-                value={needsAttention}
-                tone={needsAttention > 0 ? 'attention' : 'neutral'}
-                hint="Dirty or out of order"
-              />
-              <RoomRow label="Occupied" value={rooms?.occupied ?? 0} tone="neutral" hint="Guests in residence" />
-              <RoomRow label="Reserved" value={rooms?.reserved ?? 0} tone="neutral" hint="Held for arrivals" />
-            </Stack>
-          </Card>
-        </SectionBlock>
-
-        <SectionBlock
-          title="Recent activity"
-          description="What the desk has done in the last few hours."
-        >
-          <Card
-            elevation={0}
-            sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}
-          >
-            {overview?.recentActivity?.length ? (
-              <Stack divider={<Divider flexItem />}>
-                {overview.recentActivity.slice(0, 6).map((entry) => (
-                  <Stack
-                    key={entry.id}
-                    direction="row"
-                    alignItems="center"
-                    justifyContent="space-between"
-                    spacing={2}
-                    sx={{ px: 2.25, py: 1.5 }}
-                  >
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: 14, fontWeight: 600 }} noWrap>
-                        {entry.label}
-                      </Typography>
-                      <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }} noWrap>
-                        {[entry.details, entry.actorName].filter(Boolean).join(' · ')}
-                      </Typography>
-                    </Box>
-                    <Chip
-                      size="small"
-                      label={new Date(entry.createdAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                      sx={{
-                        height: 22,
-                        fontSize: 11,
-                        fontVariantNumeric: 'tabular-nums',
-                        flexShrink: 0,
-                        background: alpha(theme.palette.text.primary, isDark ? 0.12 : 0.05)
-                      }}
-                    />
-                  </Stack>
-                ))}
-              </Stack>
-            ) : (
-              <Box sx={{ p: 4, textAlign: 'center' }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Nothing yet today</Typography>
-                <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.5 }}>
-                  Check-ins, check-outs and new bookings will appear here as they happen.
-                </Typography>
-              </Box>
-            )}
-          </Card>
-        </SectionBlock>
-      </Box>
-    </DashboardShell>
-  );
-};
-
-/** One line of the room-readiness breakdown. */
-const RoomRow = ({
-  label,
-  value,
-  hint,
-  tone
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  tone: 'good' | 'attention' | 'neutral';
-}) => {
-  const theme = useTheme();
-  const color =
-    tone === 'good'
-      ? theme.palette.success.main
-      : tone === 'attention'
-        ? theme.palette.warning.main
-        : theme.palette.text.primary;
-
-  return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      justifyContent="space-between"
-      spacing={2}
-      sx={{ px: 2.25, py: 1.75 }}
-    >
-      <Box>
-        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{label}</Typography>
-        <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{hint}</Typography>
-      </Box>
-      <Stack direction="row" spacing={1} alignItems="center">
-        {tone === 'attention' && value > 0 ? (
-          <CleaningServicesRounded sx={{ fontSize: 17, color }} />
-        ) : null}
-        <Typography
-          sx={{
-            fontFamily: '"Inter", system-ui, sans-serif',
-            fontVariantNumeric: 'tabular-nums',
-            fontSize: 22,
-            fontWeight: 700,
-            color
+      {/* Room status + front desk, as on the owner dashboard */}
+      <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} alignItems="stretch">
+        <RoomStatusPanel
+          counts={{
+            clean: rooms?.clean ?? 0,
+            dirty: rooms?.dirty ?? 0,
+            occupied: rooms?.occupied ?? 0,
+            reserved: rooms?.reserved ?? 0,
+            outOfOrder: rooms?.outOfOrder ?? 0,
+            dueOut: rooms?.dueOut ?? 0
           }}
-        >
-          {value}
-        </Typography>
+          description="What you can sell right now."
+          onOpenBoard={() => navigate('/business/rooms/status-board')}
+        />
+        <Paper sx={{ ...panelSx, width: { xs: '100%', lg: 340 }, flexShrink: 0, p: 2.5 }}>
+          <Box sx={{ pb: 1 }}>
+            <Typography variant="h6">Front Desk · Today</Typography>
+            <Typography variant="body2" color="text.secondary">Rooms and guests that need the desk.</Typography>
+          </Box>
+          <StatRows rows={deskRows} />
+        </Paper>
       </Stack>
-    </Stack>
+
+      <SectionBlock card dense title="Recent Activity" description="Check-ins, check-outs and bookings as they happen.">
+        {overview?.recentActivity?.length ? (
+          <StatRows
+            inset
+            rows={overview.recentActivity.slice(0, 8).map((entry) => {
+              const a = activityIcon(entry.type);
+              return {
+                label: entry.label,
+                helper: [entry.details, entry.actorName].filter(Boolean).join(' · '),
+                value: (
+                  <Typography component="span" sx={{ fontSize: '0.8125rem', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                    {format(new Date(entry.createdAt), 'MMM dd · HH:mm')}
+                  </Typography>
+                ),
+                icon: a.icon,
+                color: a.color,
+                onClick: entry.entityId ? () => navigate(`/business/reservations/${entry.entityId}`) : undefined
+              };
+            })}
+          />
+        ) : (
+          <Box sx={{ py: 6, textAlign: 'center' }}>
+            <Typography variant="subtitle2">Nothing yet today</Typography>
+            <Typography variant="caption">Check-ins, check-outs and new bookings will appear here as they happen.</Typography>
+          </Box>
+        )}
+      </SectionBlock>
+    </DashboardShell>
   );
 };
 

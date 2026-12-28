@@ -138,6 +138,8 @@ interface NavLink {
   icon: React.ElementType;
   path: string;
   module?: 'pms' | 'pos' | 'finance';
+  /** Not in the plan: shown with a lock, and opens the upgrade notice. */
+  locked?: boolean;
 }
 
 /**
@@ -208,7 +210,8 @@ const managementGroups = (owner: boolean): NavItem[] => [
       { label: 'Guest Self-Registration', icon: PosIcon, path: '/business/guests/registration-links', module: 'pms' },
       { label: 'Guest Feedback', icon: StarRounded, path: '/business/feedback' },
       { label: 'Loyalty', icon: WorkspacePremium, path: '/business/loyalty' },
-      { label: 'Birthday Wishes', icon: CalendarIcon, path: '/business/settings/birthdays' },
+      // Owner only, as on the server.
+      ...(owner ? [{ label: 'Birthday Wishes', icon: CalendarIcon, path: '/business/settings/birthdays' }] : []),
       { label: 'Room Promotions', icon: WorkspacePremium, path: '/business/promotions', module: 'pms' }
     ]
   },
@@ -247,7 +250,8 @@ const managementGroups = (owner: boolean): NavItem[] => [
       // Payments awaiting approval come first: they are the owner's and GM's queue.
       { label: 'Payments', icon: AccountBalanceWalletRounded, path: '/business/finance/payments' },
       // Daily records reach reports only once approved.
-      { label: 'Approve Requests', icon: AuditIcon, path: '/business/finance/approvals' },
+      // Owner only, as on the server.
+      ...(owner ? [{ label: 'Approve Requests', icon: AuditIcon, path: '/business/finance/approvals' }] : []),
       { label: 'Daily Records', icon: CalendarIcon, path: '/business/finance/daily-records' },
       { label: 'Expenses', icon: AssessmentIcon, path: '/business/finance/expenses' },
       { label: 'Transaction History', icon: HistoryIcon, path: '/business/finance/transactions' },
@@ -276,7 +280,8 @@ const managementGroups = (owner: boolean): NavItem[] => [
     label: 'Settings',
     icon: Settings,
     children: [
-      { label: 'Business Settings', icon: Settings, path: '/business/settings' },
+      // Owner only, as on the server.
+      ...(owner ? [{ label: 'Business Settings', icon: Settings, path: '/business/settings' }] : []),
       // The real path, not /business/users (which redirects into Settings).
       { label: 'Staff', icon: UserIcon, path: '/business/settings/users' },
       { label: 'Roles & Permissions', icon: LockOutlined, path: '/business/permissions' },
@@ -479,6 +484,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     const feature = featureForPath(path);
     return !feature || planHas(feature);
   };
+  /**
+   * The owner sees what their plan leaves out, locked, so they know it exists
+   * and can upgrade; everyone else only sees what they can use.
+   */
+  const showsLocked = user?.role === 'BUSINESS_ADMIN';
+  const planGate = <T extends NavLink>(links: T[]): T[] =>
+    links
+      .map((link) => (inPlan(link.path) ? link : { ...link, locked: true }))
+      .filter((link) => !link.locked || showsLocked);
   const [drawerOpen, setDrawerOpen] = useState(false);
   /**
    * Desktop only: the sidebar shrinks to an icon rail to give the page more
@@ -681,17 +695,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { data: myProperties } = useMyProperties(normalizedRole !== 'SUPER_ADMIN' && normalizedRole !== 'SALES');
   const menuItems = (navigationConfig[role] || []).reduce<NavItem[]>((acc, item) => {
     if (isGroup(item)) {
-      const children = item.children.filter(
-        (child) => (!child.module || isModuleEnabled(child.module)) && inPlan(child.path)
-      );
+      const children = planGate(item.children.filter((child) => !child.module || isModuleEnabled(child.module)));
       if (children.length > 0) {
         acc.push({ ...item, children });
       }
       return acc;
     }
 
-    if ((!item.module || isModuleEnabled(item.module)) && inPlan(item.path)) {
-      acc.push(item);
+    if (!item.module || isModuleEnabled(item.module)) {
+      acc.push(...planGate([item]));
     }
     return acc;
   }, []);
@@ -723,6 +735,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     // HR prepares payroll runs and other staff payments for approval.
     can('CREATE_PAYMENT') && { label: 'Payments', icon: AccountBalanceWalletRounded, path: '/business/finance/payments' }
   ].filter(Boolean) as NavLink[];
+  const hrLinks = planGate(hrChildren);
 
   /**
    * Match on the label alone: some roles list HR & Payroll as a group and
@@ -733,8 +746,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     (item) => item.label === 'HR & Payroll' || (isGroup(item) && item.children.some((child) => child.path === '/business/hr'))
   );
 
-  if (hrChildren.length > 0 && !alreadyHasHr) {
-    menuItems.push({ label: 'HR', icon: BadgeRounded, children: hrChildren });
+  if (hrLinks.length > 0 && !alreadyHasHr) {
+    menuItems.push({ label: 'HR', icon: BadgeRounded, children: hrLinks });
   }
 
   /**
@@ -763,13 +776,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     can('MANAGE_EVENTS') && { label: 'Create New Event', icon: CalendarIcon, path: '/business/events/new', module: 'pms' as const },
     can('EVENT_PRICING') && { label: 'Event Types', icon: Settings, path: '/business/events/types', module: 'pms' as const },
     (can('MANAGE_PROMOTIONS') || role === 'BUSINESS_ADMIN') && { label: 'Event Promotions', icon: WorkspacePremium, path: '/business/promotions?tab=EVENT', module: 'pms' as const }
-  ].filter(Boolean).filter((link) => inPlan((link as NavLink).path)) as NavLink[];
-  if (role !== 'SUPER_ADMIN' && eventChildren.length > 0 && !menuItems.some((item) => item.label === 'Banquet / Event')) {
+  ].filter(Boolean) as NavLink[];
+  const eventLinks = planGate(eventChildren);
+  if (role !== 'SUPER_ADMIN' && eventLinks.length > 0 && !menuItems.some((item) => item.label === 'Banquet / Event')) {
     // After Front Office where the role has it; otherwise after the Staff Hub,
     // so Dashboard and Staff Hub always stay first and second.
     const indexOf = (label: string) => menuItems.findIndex((item) => item.label === label);
     const anchor = [indexOf('Front Office'), indexOf('Staff Hub'), indexOf('Dashboard')].find((i) => i >= 0) ?? -1;
-    menuItems.splice(anchor >= 0 ? anchor + 1 : menuItems.length, 0, { label: 'Banquet / Event', icon: CalendarIcon, children: eventChildren });
+    menuItems.splice(anchor >= 0 ? anchor + 1 : menuItems.length, 0, { label: 'Banquet / Event', icon: CalendarIcon, children: eventLinks });
   }
 
   /*
@@ -963,6 +977,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               }}
             >
               <ListItemText primary={child.label} />
+              {child.locked && <LockOutlined sx={{ fontSize: 15, ml: 1, opacity: 0.6 }} titleAccess="Not in your plan" />}
             </MenuItem>
           ))}
       </Menu>
@@ -1024,6 +1039,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 >
                   <ListItemIcon><Icon /></ListItemIcon>
                   <ListItemText primary={item.label} />
+                  {item.locked && <LockOutlined sx={{ fontSize: 15, opacity: 0.6 }} titleAccess="Not in your plan" />}
                 </ListItemButton>
               </Box>
             );
@@ -1061,6 +1077,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         sx={{ ...navItemSx(isActive), height: 32, mb: 0.25, '& .MuiListItemText-primary': { fontSize: '0.8125rem', fontWeight: isActive ? 500 : 400 } }}
                       >
                         <ListItemText primary={child.label} />
+                        {child.locked && <LockOutlined sx={{ fontSize: 14, opacity: 0.6 }} titleAccess="Not in your plan" />}
                       </ListItemButton>
                     );
                   })}

@@ -5,10 +5,12 @@ import { create } from 'zustand';
  *
  * Promotions and full finance (the ledger, statements, USALI and forecasting)
  * come with Professional and Enterprise; the loyalty programme with Enterprise
- * only; guest feedback, PMS, POS and basic finance are on every plan. Banquet
- * & events, minibar and HR are switched per business. The server enforces this on every request; this
- * store only hides what the plan does not include, so nobody lands on a page
- * that will be refused.
+ * only; guest feedback, PMS, POS and basic finance are on every plan. HR &
+ * payroll and advanced analytics (anomalies) are Professional and up; banquet
+ * & events and minibar are add-ons for Professional and up. Starter has one
+ * outlet, Professional five. The server enforces all of this on every
+ * request; this store only drives what the menus show and the upgrade
+ * prompts, so nobody lands on a page that will be refused.
  */
 
 export type PlanFeature = 'EVENTS' | 'PROMOTIONS' | 'FULL_FINANCE' | 'HR' | 'INVENTORY' | 'LOYALTY' | 'FEEDBACK' | string;
@@ -28,6 +30,10 @@ interface PlanState {
   /** Which core products the business runs. Finance is always on. */
   products: { pms: boolean; pos: boolean; finance: boolean; hr: boolean } | null;
   addOns: ActiveAddOn[];
+  /** Outlets used against the plan's allowance (null limit: no limit). */
+  limits: { outlets: { used: number; limit: number | null }; rooms: { limit: number | null } } | null;
+  /** Whether banquet and minibar can be requested (Professional and up). */
+  addOnsAvailable: boolean;
   /** Name and contacts printed on receipts. */
   business: { name: string; address: string | null; phone: string | null; email: string | null; website: string | null; logoUrl: string | null; receiptWidth?: 58 | 80 } | null;
   loaded: boolean;
@@ -44,6 +50,8 @@ export const usePlanStore = create<PlanState>((set, get) => ({
   features: {},
   products: null,
   addOns: [],
+  limits: null,
+  addOnsAvailable: true,
   business: null,
   loaded: false,
   loadedForUserId: null,
@@ -60,6 +68,8 @@ export const usePlanStore = create<PlanState>((set, get) => ({
         features: data.features ?? {},
         products: data.products ?? null,
         addOns: Array.isArray(data.addOns) ? data.addOns : [],
+        limits: data.limits ?? null,
+        addOnsAvailable: data.addOnsAvailable !== false,
         business: data.business ?? null,
         loaded: true,
         loadedForUserId: userId
@@ -71,7 +81,7 @@ export const usePlanStore = create<PlanState>((set, get) => ({
     }
   },
 
-  reset: () => set({ plan: null, features: {}, products: null, addOns: [], loaded: false, loadedForUserId: null }),
+  reset: () => set({ plan: null, features: {}, products: null, addOns: [], limits: null, addOnsAvailable: true, loaded: false, loadedForUserId: null }),
 
   has: (feature) => {
     const state = get();
@@ -85,8 +95,9 @@ export const featureForPath = (path: string): PlanFeature | null => {
   const p = path.split('?')[0];
   if (p.startsWith('/business/events')) return 'EVENTS';
   if (p.startsWith('/business/minibar')) return 'MINIBAR';
-  // HR & payroll is switched per business.
+  // HR & payroll: Professional and up, and switched on per business.
   if (p.startsWith('/business/hr')) return 'HR';
+  if (p.startsWith('/business/anomalies')) return 'ADVANCED_REPORTS';
   if (p.startsWith('/business/promotions')) return 'PROMOTIONS';
   if (p.startsWith('/business/loyalty')) return 'LOYALTY';
   if (
@@ -114,5 +125,7 @@ export const FEATURE_LABEL: Record<string, string> = {
   EVENTS: 'Banquet & events',
   PROMOTIONS: 'Promotions',
   FULL_FINANCE: 'Full finance (ledger, statements, USALI and forecasting)',
-  LOYALTY: 'The loyalty programme'
+  LOYALTY: 'The loyalty programme',
+  ADVANCED_REPORTS: 'Anomalies (AI) and advanced analytics',
+  MULTI_PROPERTY: 'Multiple properties'
 };
