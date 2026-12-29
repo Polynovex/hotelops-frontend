@@ -12,6 +12,7 @@ import {
   DialogTitle,
   Grid,
   IconButton,
+  InputAdornment,
   MenuItem,
   Paper,
   Stack,
@@ -30,7 +31,8 @@ import {
   KeyRounded,
   PersonRemoveRounded,
   AlternateEmailRounded,
-  PersonAddAlt1Rounded
+  PersonAddAlt1Rounded,
+  SearchRounded
 } from '@mui/icons-material';
 import Layout from '../../../components/Layout';
 import DataTable from '../../../components/common/DataTable';
@@ -425,6 +427,8 @@ export const UsersSettingsPage = () => {
   const [roleError, setRoleError] = useState('');
   const theme = useTheme();
   const [rows, setRows] = useState<SettingUserRecord[]>([]);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
   const [createOpen, setCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -586,6 +590,22 @@ export const UsersSettingsPage = () => {
     return { active, inactive: rows.length - active, withCode };
   }, [rows]);
 
+  /** Roles present on the staff list, by their display name, for the filter. */
+  const roleOptions = useMemo(() => {
+    const labels = new Map<string, string>();
+    rows.forEach((r) => labels.set(roleText(r.role), roleText(r.role)));
+    return [...labels.keys()].sort((a, b) => a.localeCompare(b));
+  }, [rows]);
+
+  const visibleRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (roleFilter !== 'ALL' && roleText(r.role) !== roleFilter) return false;
+      if (!q) return true;
+      return `${r.name ?? ''} ${r.email ?? ''}`.toLowerCase().includes(q);
+    });
+  }, [rows, search, roleFilter]);
+
   return (
     <Layout>
       <Container maxWidth="xl" sx={{ py: 4, overflowX: 'hidden' }}>
@@ -629,11 +649,41 @@ export const UsersSettingsPage = () => {
           ))}
         </Box>
 
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+          <TextField
+            size="small"
+            placeholder="Search staff by name or email"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }}
+            sx={{ flex: 1, maxWidth: { sm: 420 } }}
+            inputProps={{ 'aria-label': 'Search staff by name or email' }}
+          />
+          <TextField
+            select
+            size="small"
+            label="Role"
+            value={roleFilter}
+            onChange={(event) => setRoleFilter(event.target.value)}
+            sx={{ minWidth: 200 }}
+          >
+            <MenuItem value="ALL">All roles</MenuItem>
+            {roleOptions.map((label) => (
+              <MenuItem key={label} value={label}>{label}</MenuItem>
+            ))}
+          </TextField>
+          {(search || roleFilter !== 'ALL') && (
+            <Button size="small" onClick={() => { setSearch(''); setRoleFilter('ALL'); }}>
+              Clear ({visibleRows.length} of {rows.length})
+            </Button>
+          )}
+        </Stack>
+
         <DataTable
-          rows={rows}
+          rows={visibleRows}
           rowKey={(row) => row.id}
           defaultRowsPerPage={10}
-          emptyText="No staff users found."
+          emptyText={rows.length ? 'No staff match your search.' : 'No staff users found.'}
           columns={[
             {
               key: 'name',
