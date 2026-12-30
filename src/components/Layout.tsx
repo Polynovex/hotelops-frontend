@@ -61,6 +61,7 @@ import {
   AccountBalanceWalletRounded,
   RestaurantRounded,
   StarRounded,
+  VpnKeyRounded,
   AutoAwesomeRounded,
   TrendingUpRounded,
   PersonOutlineRounded,
@@ -105,6 +106,7 @@ import {
   DarkModeOutlined,
   GridViewOutlined,
   KingBedOutlined,
+  VpnKeyOutlined,
   LightModeOutlined,
   NightsStayOutlined,
   PeopleOutline,
@@ -802,6 +804,24 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     menuItems.push({ label: 'Guest Feedback', icon: StarRounded, path: '/business/feedback' });
   }
 
+  /*
+   * Smart Access (door locks): Professional and Enterprise. Each link is for
+   * whoever holds its permission; the owner holds them all.
+   */
+  const smartAccessView = can('SMART_ACCESS_VIEW') || can('SMART_ACCESS_MANAGE') || role === 'BUSINESS_ADMIN';
+  const smartAccessChildren = [
+    smartAccessView && { label: 'Door Access Overview', icon: VpnKeyRounded, path: '/business/smart-access' },
+    smartAccessView && { label: 'Lock Devices', icon: VpnKeyRounded, path: '/business/smart-access/devices' },
+    (can('SMART_ACCESS_GUEST') || role === 'BUSINESS_ADMIN') && { label: 'Guest Door Access', icon: VpnKeyRounded, path: '/business/smart-access/guests' },
+    (can('SMART_ACCESS_STAFF') || role === 'BUSINESS_ADMIN') && { label: 'Staff Door Access', icon: VpnKeyRounded, path: '/business/smart-access/staff' },
+    smartAccessView && { label: 'Access History', icon: VpnKeyRounded, path: '/business/smart-access/history' },
+    (can('SMART_ACCESS_MANAGE') || role === 'BUSINESS_ADMIN') && { label: 'Lock Settings', icon: VpnKeyRounded, path: '/business/smart-access/settings' }
+  ].filter(Boolean) as NavLink[];
+  const smartAccessLinks = planGate(smartAccessChildren);
+  if (role !== 'SUPER_ADMIN' && role !== 'SALES' && smartAccessLinks.length > 0 && !menuItems.some((item) => item.label === 'Smart Access')) {
+    menuItems.push({ label: 'Smart Access', icon: VpnKeyRounded, children: smartAccessLinks });
+  }
+
   const matchesPath = (target: string) => {
     // Links may carry a query (F&B Promotions → ?tab=FOOD_BEVERAGE); it must match too.
     const [path, query] = target.split('?');
@@ -830,7 +850,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       if (label === 'Settings') return 'SETTINGS';
       return 'MAIN MENU';
     }
-    if (label === POS_GROUP || label === 'Add-ons') return 'OPERATIONS';
+    if (label === POS_GROUP || label === 'Add-ons' || label === 'Smart Access') return 'OPERATIONS';
     if (label === FINANCE_GROUP || label === 'Night Audit') return 'FINANCE';
     if (label === 'HR') return 'PEOPLE';
     if (label === 'Settings') return 'SETTINGS';
@@ -851,6 +871,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     HR: WorkOutline,
     Settings: TuneOutlined,
     'Guest Feedback': StarOutline,
+    'Smart Access': VpnKeyOutlined,
     // Super admin and sales
     Businesses: BusinessOutlined,
     Subscriptions: CalendarTodayOutlined,
