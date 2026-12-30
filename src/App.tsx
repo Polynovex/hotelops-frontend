@@ -105,6 +105,13 @@ import StockTransferPage from './pages/business/group/StockTransferPage';
 import GroupGuestsPage from './pages/business/group/GroupGuestsPage';
 import PermissionsPage from './pages/business/PermissionsPage';
 import LoyaltyPage from './pages/business/LoyaltyPage';
+import SmartAccessDashboardPage from './pages/business/smartAccess/SmartAccessDashboardPage';
+import SmartAccessDevicesPage from './pages/business/smartAccess/SmartAccessDevicesPage';
+import SmartAccessGuestsPage from './pages/business/smartAccess/SmartAccessGuestsPage';
+import SmartAccessStaffPage from './pages/business/smartAccess/SmartAccessStaffPage';
+import SmartAccessHistoryPage from './pages/business/smartAccess/SmartAccessHistoryPage';
+import SmartAccessProvidersPage from './pages/business/smartAccess/SmartAccessProvidersPage';
+import SmartAccessSettingsPage from './pages/business/smartAccess/SmartAccessSettingsPage';
 import SchedulePage from './pages/business/hr/SchedulePage';
 import MyHrPortal from './pages/business/hr/MyHrPortal';
 import HrDashboard from './pages/business/hr/HrDashboard';
@@ -1185,6 +1192,65 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']}>
                     <SubscriptionPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Smart Access Management (Professional and Enterprise). The
+                  server checks the plan and each permission again. */}
+              <Route
+                path="/business/smart-access"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_VIEW', 'SMART_ACCESS_MANAGE']}>
+                    <SmartAccessDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/devices"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_VIEW', 'SMART_ACCESS_MANAGE']}>
+                    <SmartAccessDevicesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/guests"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_GUEST']}>
+                    <SmartAccessGuestsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/staff"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_STAFF']}>
+                    <SmartAccessStaffPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/history"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_VIEW', 'SMART_ACCESS_MANAGE']}>
+                    <SmartAccessHistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/providers"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_VIEW', 'SMART_ACCESS_MANAGE']}>
+                    <SmartAccessProvidersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/business/smart-access/settings"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['SMART_ACCESS_MANAGE']}>
+                    <SmartAccessSettingsPage />
                   </ProtectedRoute>
                 }
               />

@@ -20,6 +20,7 @@ const PLANS_WITH: Record<string, string> = {
   ADVANCED_REPORTS: PRO,
   EVENTS: PRO,
   MINIBAR: PRO,
+  SMART_ACCESS: PRO,
   LOYALTY: 'Enterprise plan',
   MULTI_PROPERTY: 'Enterprise plan'
 };

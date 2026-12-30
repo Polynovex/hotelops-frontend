@@ -100,6 +100,8 @@ export const featureForPath = (path: string): PlanFeature | null => {
   if (p.startsWith('/business/anomalies')) return 'ADVANCED_REPORTS';
   if (p.startsWith('/business/promotions')) return 'PROMOTIONS';
   if (p.startsWith('/business/loyalty')) return 'LOYALTY';
+  // Smart locks: Professional and Enterprise only.
+  if (p.startsWith('/business/smart-access')) return 'SMART_ACCESS';
   if (
     [
       '/business/accounting/forecasting',
@@ -127,5 +129,6 @@ export const FEATURE_LABEL: Record<string, string> = {
   FULL_FINANCE: 'Full finance (ledger, statements, USALI and forecasting)',
   LOYALTY: 'The loyalty programme',
   ADVANCED_REPORTS: 'Anomalies (AI) and advanced analytics',
-  MULTI_PROPERTY: 'Multiple properties'
+  MULTI_PROPERTY: 'Multiple properties',
+  SMART_ACCESS: 'Smart Access Management'
 };
