@@ -381,6 +381,15 @@ export interface DashboardOverview {
     posSales: number;
   };
   recentActivity: DashboardActivity[];
+  /** Sent by the API since activity paging; absent on older servers. */
+  recentActivityPagination?: DashboardActivityPagination;
+}
+
+export interface DashboardActivityPagination {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface DashboardSearchResult {
@@ -1775,7 +1784,10 @@ export const superAdminService = {
 };
 
 export const dashboardService = {
-  getOverview: async (activityType?: 'ALL' | DashboardActivityType): Promise<DashboardOverview> => {
+  getOverview: async (
+    activityType?: 'ALL' | DashboardActivityType,
+    paging: { page?: number; pageSize?: number } = {}
+  ): Promise<DashboardOverview> => {
     if (isDemoMode()) {
       const recentActivity: DashboardActivity[] = [
         {
@@ -1832,14 +1844,27 @@ export const dashboardService = {
           month: 28500000,
           posSales: 450000
         },
-        recentActivity: recentActivity.filter(
-          (item) => !activityType || activityType === 'ALL' || item.type === activityType
-        )
+        ...(() => {
+          const matching = recentActivity.filter(
+            (item) => !activityType || activityType === 'ALL' || item.type === activityType
+          );
+          const pageSize = paging.pageSize || 20;
+          const totalPages = Math.max(Math.ceil(matching.length / pageSize), 1);
+          const page = Math.min(Math.max(paging.page || 1, 1), totalPages);
+          return {
+            recentActivity: matching.slice((page - 1) * pageSize, page * pageSize),
+            recentActivityPagination: { page, pageSize, total: matching.length, totalPages }
+          };
+        })()
       };
     }
 
     const response = await api.get('/dashboard', {
-      params: activityType && activityType !== 'ALL' ? { activityType } : undefined
+      params: {
+        ...(activityType && activityType !== 'ALL' ? { activityType } : {}),
+        ...(paging.page ? { page: paging.page } : {}),
+        ...(paging.pageSize ? { pageSize: paging.pageSize } : {})
+      }
     });
     return unwrapData<DashboardOverview>(response.data);
   },

@@ -13,6 +13,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Tooltip,
@@ -96,6 +97,10 @@ const DashboardPage: React.FC = () => {
   const [runningAudit, setRunningAudit] = useState(false);
   const [error, setError] = useState('');
   const [activityFilter, setActivityFilter] = useState<'ALL' | DashboardActivityType>('ALL');
+  // TablePagination counts pages from 0; the API counts from 1.
+  const [activityPage, setActivityPage] = useState(0);
+  const [activityPageSize, setActivityPageSize] = useState(10);
+  const [activityLoading, setActivityLoading] = useState(false);
   const isDark = theme.palette.mode === 'dark';
   const occupancyPercent = Number(overview.widgets.occupancyRate || 0);
   const canRunNightAudit = user?.role === 'ACCOUNTANT';
@@ -104,7 +109,7 @@ const DashboardPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await dashboardService.getOverview(nextFilter);
+      const response = await dashboardService.getOverview(nextFilter, { page: activityPage + 1, pageSize: activityPageSize });
       startTransition(() => setOverview(response));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard overview');
@@ -116,6 +121,33 @@ const DashboardPage: React.FC = () => {
   useEffect(() => {
     void loadDashboard(activityFilter);
   }, [activityFilter]);
+
+  // Paging only refreshes the activity table, not the whole dashboard.
+  const loadActivityPage = async (page: number, pageSize: number) => {
+    setActivityLoading(true);
+    try {
+      const response = await dashboardService.getOverview(activityFilter, { page: page + 1, pageSize });
+      startTransition(() =>
+        setOverview((current) => ({
+          ...current,
+          recentActivity: response.recentActivity,
+          recentActivityPagination: response.recentActivityPagination
+        }))
+      );
+      // The server moves a page past the end back to the last page.
+      setActivityPage((response.recentActivityPagination?.page ?? page + 1) - 1);
+    } catch (err: unknown) {
+      enqueueSnackbar(err instanceof Error ? err.message : 'Failed to load activity', { variant: 'error' });
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
+  const activityTotal = overview.recentActivityPagination?.total ?? overview.recentActivity.length;
+  // Older servers ignore paging and send one list, so split it here instead.
+  const activityRows = overview.recentActivityPagination
+    ? overview.recentActivity
+    : overview.recentActivity.slice(activityPage * activityPageSize, (activityPage + 1) * activityPageSize);
 
   const runNightAudit = async () => {
     setRunningAudit(true);
@@ -359,7 +391,10 @@ const DashboardPage: React.FC = () => {
               select
               size="small"
               value={activityFilter}
-              onChange={(e) => setActivityFilter(e.target.value as 'ALL' | DashboardActivityType)}
+              onChange={(e) => {
+                setActivityPage(0);
+                setActivityFilter(e.target.value as 'ALL' | DashboardActivityType);
+              }}
               sx={{ minWidth: 160, '& .MuiInputBase-input': { fontSize: '0.8125rem', fontWeight: 500 } }}
             >
               {activityOptions.map((option) => (
@@ -376,7 +411,17 @@ const DashboardPage: React.FC = () => {
               <Typography variant="caption">No activity matched the current filter.</Typography>
             </Box>
           ) : (
-            <TableContainer sx={{ border: `1px solid ${isDark ? theme.palette.divider : '#DDDDDD'}`, borderRadius: 0, mb: 1.5, maxHeight: 'none' }}>
+            <>
+            <TableContainer
+              sx={{
+                border: `1px solid ${isDark ? theme.palette.divider : '#DDDDDD'}`,
+                borderRadius: 0,
+                maxHeight: 'none',
+                opacity: activityLoading ? 0.55 : 1,
+                transition: 'opacity 150ms'
+              }}
+              aria-busy={activityLoading}
+            >
               <Table size="small" stickyHeader={false}>
                 <TableHead>
                   <TableRow>
@@ -388,7 +433,7 @@ const DashboardPage: React.FC = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {overview.recentActivity.map((item) => {
+                  {activityRows.map((item) => {
                     const a = activityIcon(item.type);
                     const open = () => item.entityId && navigate(`/business/reservations/${item.entityId}`);
                     return (
@@ -427,6 +472,26 @@ const DashboardPage: React.FC = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            <TablePagination
+              component="div"
+              count={activityTotal}
+              page={activityTotal === 0 ? 0 : Math.min(activityPage, Math.max(Math.ceil(activityTotal / activityPageSize) - 1, 0))}
+              onPageChange={(_event, nextPage) => {
+                setActivityPage(nextPage);
+                void loadActivityPage(nextPage, activityPageSize);
+              }}
+              rowsPerPage={activityPageSize}
+              rowsPerPageOptions={[10, 20, 50]}
+              onRowsPerPageChange={(event) => {
+                const size = Number(event.target.value);
+                setActivityPageSize(size);
+                setActivityPage(0);
+                void loadActivityPage(0, size);
+              }}
+              labelRowsPerPage="Rows"
+              sx={{ mb: 0.5, '& .MuiTablePagination-toolbar': { px: 0.5 } }}
+            />
+            </>
           )}
         </Paper>
 
