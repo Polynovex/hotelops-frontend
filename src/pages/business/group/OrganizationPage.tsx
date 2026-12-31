@@ -100,7 +100,14 @@ const AddPropertyDialog = ({ open, onClose, properties, sections, onDone }: any)
     setBusy(true);
     setError(null);
     try {
-      await organizationService.createProperty({ ...form, copyFromHotelId: form.copyFromHotelId || undefined, copy, inherit });
+      // "Start empty" copies nothing, said twice so no server default can fill it in.
+      const startEmpty = !form.copyFromHotelId;
+      await organizationService.createProperty({
+        ...form,
+        copyFromHotelId: startEmpty ? undefined : form.copyFromHotelId,
+        copy: startEmpty ? { roomTypes: false, ratePlans: false, menu: false, chartOfAccounts: false } : copy,
+        inherit
+      });
       onDone();
       onClose();
     } catch (err) {
@@ -120,7 +127,17 @@ const AddPropertyDialog = ({ open, onClose, properties, sections, onDone }: any)
           <TextField label="Property email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} helperText="Used for this property's guest emails" />
           <TextField label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <TextField label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-          <TextField select label="Copy setup from" value={form.copyFromHotelId} onChange={(e) => setForm({ ...form, copyFromHotelId: e.target.value })}>
+          <TextField
+            select
+            label="Copy setup from"
+            value={form.copyFromHotelId}
+            onChange={(e) => setForm({ ...form, copyFromHotelId: e.target.value })}
+            helperText={
+              form.copyFromHotelId
+                ? 'A one-time copy to start from. The new property gets its own room types and menu; changing them later does not affect the original.'
+                : 'Nothing is copied. Set up this property\'s room types, rooms and menu from scratch.'
+            }
+          >
             <MenuItem value="">Start empty</MenuItem>
             {properties.map((p: any) => (
               <MenuItem key={p.id} value={p.id}>
