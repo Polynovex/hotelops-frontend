@@ -7,6 +7,7 @@ import PaymentsRounded from '@mui/icons-material/PaymentsRounded';
 import BackupRounded from '@mui/icons-material/BackupRounded';
 import LockClockRounded from '@mui/icons-material/LockClockRounded';
 import BeachAccessRounded from '@mui/icons-material/BeachAccessRounded';
+import SyncAltRounded from '@mui/icons-material/SyncAltRounded';
 
 /**
  * Navigation between the settings pages.
@@ -24,6 +25,7 @@ const ALL_TABS = [
   { label: 'Business profile', path: '/business/settings/profile', icon: <BusinessRounded /> },
   { label: 'Tax', path: '/business/settings/tax', icon: <ReceiptLongRounded /> },
   { label: 'Payments', path: '/business/settings/payments', icon: <PaymentsRounded /> },
+  { label: 'Channels', path: '/business/settings/channels', icon: <SyncAltRounded /> },
   { label: 'Backup', path: '/business/settings/backup', icon: <BackupRounded /> },
   { label: 'Session', path: '/business/settings/security', icon: <LockClockRounded /> },
   { label: 'Leave', path: '/business/settings/leave', icon: <BeachAccessRounded /> }

@@ -62,6 +62,7 @@ import {
   RestaurantRounded,
   StarRounded,
   VpnKeyRounded,
+  SyncAltRounded,
   AutoAwesomeRounded,
   TrendingUpRounded,
   PersonOutlineRounded,
@@ -820,6 +821,31 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const smartAccessLinks = planGate(smartAccessChildren);
   if (role !== 'SUPER_ADMIN' && role !== 'SALES' && smartAccessLinks.length > 0 && !menuItems.some((item) => item.label === 'Smart Access')) {
     menuItems.push({ label: 'Smart Access', icon: VpnKeyRounded, children: smartAccessLinks });
+  }
+
+  /*
+   * Channel integrations (OTA calendar sync), for whoever may view or manage
+   * it: in the Settings group where the role has one, otherwise on its own.
+   */
+  const channelViewer = role === 'BUSINESS_ADMIN' || can('VIEW_CHANNELS') || can('MANAGE_CHANNELS');
+  // The desk sees the dates channels hold and books those guests in.
+  const channelDesk = !channelViewer && (can('CHECK_IN') || can('MODIFY_RESERVATION'));
+  if (
+    role !== 'SUPER_ADMIN' &&
+    role !== 'SALES' &&
+    (channelViewer || channelDesk) &&
+    isModuleEnabled('pms') &&
+    !flatPaths(menuItems).includes('/business/settings/channels')
+  ) {
+    const link: NavLink = channelViewer
+      ? { label: 'Channel Integrations', icon: SyncAltRounded, path: '/business/settings/channels', module: 'pms' }
+      : { label: 'Channel Stays', icon: SyncAltRounded, path: '/business/settings/channels', module: 'pms' };
+    // Replaced, not changed in place: the role menus are shared constants.
+    const at = menuItems.findIndex((item) => isGroup(item) && item.label === (channelViewer ? 'Settings' : 'Front Office'));
+    if (at >= 0) {
+      const settings = menuItems[at] as NavGroup;
+      menuItems[at] = { ...settings, children: [...settings.children, link] };
+    } else menuItems.push(link);
   }
 
   const matchesPath = (target: string) => {

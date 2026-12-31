@@ -38,6 +38,7 @@ import {
   AutoAwesomeOutlined
 } from '@mui/icons-material';
 import { format } from 'date-fns';
+import ChannelAlerts from '../components/dashboard/ChannelAlerts';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import Layout from '../components/Layout';
@@ -281,6 +282,7 @@ const DashboardPage: React.FC = () => {
 
         {(loading || runningAudit) && <LogoLoader inline minHeight={80} label={runningAudit ? 'Running night audit' : 'Refreshing dashboard'} />}
         {error && <Alert severity="error">{error}</Alert>}
+        <ChannelAlerts />
 
         {/* Room status + front desk */}
         <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} alignItems="stretch">
