@@ -98,7 +98,7 @@ export const PropertyName = ({ name, caption }: { name: string; caption?: ReactN
       {String(name || '?').trim().charAt(0).toUpperCase()}
     </Avatar>
     <Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 600 }}>{name}</Typography>
+      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{name}</Typography>
       {caption && (
         <Typography variant="caption" color="text.secondary">
           {caption}

@@ -86,8 +86,8 @@ const GroupDashboardPage = () => {
           </SectionCard>
 
           <SectionCard icon={TableChartOutlined} title="Side by side" subtitle="Each property's figures for the period, with the group total.">
-            <TableContainer>
-              <Table size="small">
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table size="small" sx={{ '& th, & td': { whiteSpace: 'nowrap' } }}>
                 <TableHead sx={headSx}>
                   <TableRow>
                     <TableCell>Property</TableCell>
