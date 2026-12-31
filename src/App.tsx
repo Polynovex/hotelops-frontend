@@ -105,6 +105,7 @@ import StockTransferPage from './pages/business/group/StockTransferPage';
 import GroupGuestsPage from './pages/business/group/GroupGuestsPage';
 import PermissionsPage from './pages/business/PermissionsPage';
 import LoyaltyPage from './pages/business/LoyaltyPage';
+import ChannelIntegrationsPage from './pages/business/Settings/ChannelIntegrations';
 import SmartAccessDashboardPage from './pages/business/smartAccess/SmartAccessDashboardPage';
 import SmartAccessDevicesPage from './pages/business/smartAccess/SmartAccessDevicesPage';
 import SmartAccessGuestsPage from './pages/business/smartAccess/SmartAccessGuestsPage';
@@ -1842,6 +1843,18 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']}>
                     <LeaveSettingsPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Channel integrations (iCal) for every plan with the PMS. The
+                  server checks VIEW_CHANNELS / MANAGE_CHANNELS again; the desk
+                  (check-in rights) sees only the dates channels hold. */}
+              <Route
+                path="/business/settings/channels"
+                element={
+                  <ProtectedRoute allowedRoles={['BUSINESS_ADMIN']} anyPermission={['VIEW_CHANNELS', 'MANAGE_CHANNELS', 'CHECK_IN', 'MODIFY_RESERVATION']}>
+                    <ChannelIntegrationsPage />
                   </ProtectedRoute>
                 }
               />
