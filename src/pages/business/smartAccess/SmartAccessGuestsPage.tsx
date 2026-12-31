@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -21,6 +22,7 @@ import DataTable, { DataTableColumn } from '../../../components/common/DataTable
 import LogoLoader from '../../../components/LogoLoader';
 import { Credential, errorText, smartAccessApi, useSmartAccessPermissions } from '../../../services/smartAccess';
 import { CredentialStatusChip, NotConfiguredNotice, SmartAccessShell, when } from './common';
+import MakeKeyDialog from './MakeKeyDialog';
 
 const STATUS_FILTERS = [
   { value: 'CURRENT', label: 'Current (live and pending removal)' },
@@ -50,6 +52,7 @@ const SmartAccessGuestsPage = () => {
   const [reason, setReason] = useState('');
   const [recording, setRecording] = useState<Credential | null>(null);
   const [manualKey, setManualKey] = useState('');
+  const [making, setMaking] = useState<{ credential: Credential; mode: 'NEW' | 'DUPLICATE' } | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 350);
@@ -119,7 +122,17 @@ const SmartAccessGuestsPage = () => {
       label: 'Status',
       render: (c) => (
         <Tooltip describeChild title={c.lastError || c.revokeReason || ''}>
-          <span><CredentialStatusChip status={c.status} onsite={c.requiresOnsiteAction} /></span>
+          <Stack spacing={0.5} alignItems="flex-start">
+            <span><CredentialStatusChip status={c.status} onsite={c.requiresOnsiteAction} /></span>
+            {c.awaitingAction === 'ENCODE' && c.status === 'PENDING' && <Chip size="small" variant="outlined" label="Card to make" />}
+            {c.pendingOperation && <Chip size="small" variant="outlined" color="info" label={c.pendingOperation === 'REVOKE' ? 'Cancelling cards…' : 'Writing card…'} />}
+            {c.needsNewCard && c.status === 'ACTIVE' && (
+              <Tooltip describeChild title="The stay changed. The cards already made still carry the old end time, so make a new card.">
+                <Chip size="small" color="warning" label="Needs new card" />
+              </Tooltip>
+            )}
+            {c.madeOnEncoder && c.cardCount > 1 && <Typography variant="caption" color="text.secondary">{c.cardCount} cards</Typography>}
+          </Stack>
         </Tooltip>
       )
     },
@@ -131,10 +144,22 @@ const SmartAccessGuestsPage = () => {
       render: (c) => (
         <Stack direction="row" spacing={0.5} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
           {c.status === 'ACTIVE' && c.hasSecret && <Button size="small" disabled={busy === c.id} onClick={() => void reveal(c)}>Show PIN</Button>}
-          {c.status === 'PENDING' && !c.nextAttemptAt && c.lock.provider === 'MANUAL' && (
+          {c.status === 'PENDING' && c.awaitingAction === 'RECORD' && (
             <Button size="small" onClick={() => { setManualKey(''); setRecording(c); }}>Record key</Button>
           )}
-          {c.status === 'FAILED' && <Button size="small" disabled={busy === c.id} onClick={() => void act(c.id, () => smartAccessApi.retry(c.id), 'Retrying')}>Retry</Button>}
+          {c.madeOnEncoder && !c.pendingOperation && (c.status === 'PENDING' || c.status === 'FAILED') && c.awaitingAction === 'ENCODE' && (
+            <Button size="small" variant="contained" onClick={() => setMaking({ credential: c, mode: 'NEW' })}>Make key</Button>
+          )}
+          {c.madeOnEncoder && c.pendingOperation?.startsWith('ENCODE') && (
+            <Button size="small" onClick={() => setMaking({ credential: c, mode: c.pendingOperation === 'ENCODE_DUPLICATE' ? 'DUPLICATE' : 'NEW' })}>Follow card</Button>
+          )}
+          {c.madeOnEncoder && !c.pendingOperation && c.status === 'ACTIVE' && (
+            <>
+              <Button size="small" variant={c.needsNewCard ? 'contained' : 'text'} onClick={() => setMaking({ credential: c, mode: 'NEW' })}>New card</Button>
+              {!c.needsNewCard && <Button size="small" onClick={() => setMaking({ credential: c, mode: 'DUPLICATE' })}>Duplicate</Button>}
+            </>
+          )}
+          {c.status === 'FAILED' && c.awaitingAction !== 'ENCODE' && <Button size="small" disabled={busy === c.id} onClick={() => void act(c.id, () => smartAccessApi.retry(c.id), 'Retrying')}>Retry</Button>}
           {c.status === 'REVOCATION_PENDING' && c.requiresOnsiteAction && (
             <Tooltip describeChild title="Confirm once the key has been deleted at the lock itself">
               <Button size="small" disabled={busy === c.id} onClick={() => void act(c.id, () => smartAccessApi.confirmRemoved(c.id), 'Marked as removed')}>Removed at lock</Button>
@@ -195,6 +220,12 @@ const SmartAccessGuestsPage = () => {
           <Button color="error" variant="contained" onClick={() => { const c = revoking!; setRevoking(null); void act(c.id, () => smartAccessApi.revoke(c.id, reason.trim() || undefined), 'Revocation started'); }}>Revoke</Button>
         </DialogActions>
       </Dialog>
+
+      <MakeKeyDialog
+        credential={making?.credential ?? null}
+        mode={making?.mode ?? 'NEW'}
+        onClose={(changed) => { setMaking(null); if (changed) void load(); }}
+      />
 
       <Dialog open={Boolean(recording)} onClose={() => setRecording(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Record the key you set at the lock</DialogTitle>

@@ -20,6 +20,13 @@ export interface Capabilities {
   statusCheck: boolean;
   deviceDiscovery: boolean;
   timeOfDayRestrictions: boolean;
+  /** The lock stops honouring a key at its end time by itself. */
+  keysExpireOnTheirOwn: boolean;
+  /** Key types made on a front-desk encoder (cards). */
+  encoderCredentialTypes: CredentialType[];
+  encoderDiscovery: boolean;
+  /** Keys are set by staff and only recorded (manual locks). */
+  staffRecorded: boolean;
   notes: string[];
 }
 
@@ -74,9 +81,50 @@ export interface SmartLock {
   batteryLevel: number | null;
   statusCheckedAt: string | null;
   capabilities: Capabilities | null;
+  keysExpireOnTheirOwn: boolean | null;
   isActive: boolean;
   lastError: string | null;
   liveCredentials: number;
+}
+
+export interface Connection {
+  provider: string;
+  providerName: string;
+  operational: boolean;
+  enabled: boolean;
+  endpoint: string | null;
+  credentials: Record<string, { saved: boolean } | { value: string }>;
+  lastDeviceSyncAt: string | null;
+  lastEventSyncAt: string | null;
+  lastError: string | null;
+  isDefault?: boolean;
+  activeLocks?: number;
+  missing?: string[];
+}
+
+export interface Encoder {
+  id: string;
+  provider: string;
+  providerName: string;
+  externalId: string;
+  name: string;
+  location: string | null;
+  isActive: boolean;
+}
+
+export interface Bridge {
+  id: string;
+  name: string;
+  tokenHint: string;
+  lastSeenAt: string | null;
+  version: string | null;
+  online: boolean;
+  linkStatus: 'UP' | 'DOWN' | 'UNKNOWN';
+  linkDetail: { peer?: string | null; vendor?: string | null; keyRecords?: string | null } | null;
+  revokedAt: string | null;
+  createdAt: string;
+  /** Only in the response that creates it. */
+  token?: string;
 }
 
 export interface Credential {
@@ -95,6 +143,15 @@ export interface Credential {
   nextAttemptAt: string | null;
   lastError: string | null;
   requiresOnsiteAction: boolean;
+  /** Waiting for the front desk: RECORD (manual lock) or ENCODE (make a card). */
+  awaitingAction: 'RECORD' | 'ENCODE' | null;
+  /** A card being made, or a removal handed to the lock system. */
+  pendingOperation: 'ENCODE_NEW' | 'ENCODE_DUPLICATE' | 'REVOKE' | null;
+  pendingOperationAt: string | null;
+  cardCount: number;
+  needsNewCard: boolean;
+  encoderId: string | null;
+  madeOnEncoder: boolean;
   activatedAt: string | null;
   revokedAt: string | null;
   revokeReason: string | null;
@@ -140,6 +197,8 @@ export interface Overview {
   lastEventSyncAt: string | null;
   lastError: string | null;
   policy: { defaultCredentialType: CredentialType; maxStaffGrantHours: number; staffRoles: string[] } | null;
+  connections?: Array<{ provider: string; name: string; operational: boolean; enabled: boolean; lastError: string | null; isDefault: boolean }>;
+  bridges?: Array<{ id: string; name: string; online: boolean; linkStatus: 'UP' | 'DOWN' | 'UNKNOWN'; lastSeenAt: string | null }>;
   recentActivity: Array<{ id: string; source: 'LOCK' | 'ADMIN'; eventType: string; outcome: string; occurredAt: string; lock: { id: string; name: string; roomNumber: string | null } | null; actorName: string | null }>;
   attention: Array<{ id: string; name: string; roomNumber: string | null; connectivity: Connectivity; batteryLevel: number | null; lastError: string | null; statusCheckedAt: string | null }>;
 }
@@ -153,7 +212,21 @@ export const smartAccessApi = {
   saveSettings: (body: Record<string, unknown>) => data<SmartAccessSettings>(api.put('/smart-access/settings', body)),
   testConnection: () => data<{ ok: boolean; message: string }>(api.post('/smart-access/settings/test')),
   locks: () => data<SmartLock[]>(api.get('/smart-access/locks')),
-  discover: () => data<{ provider: string; devices: Array<{ externalId: string; name: string; macAddress?: string; hasGateway?: boolean; batteryLevel?: number | null; registeredAs: { id: string; name: string } | null }> }>(api.get('/smart-access/locks/discover')),
+  discover: (provider?: string) => data<{ provider: string; devices: Array<{ externalId: string; name: string; manufacturer?: string; model?: string; macAddress?: string; hasGateway?: boolean; batteryLevel?: number | null; credentialTypes?: CredentialType[]; registeredAs: { id: string; name: string } | null }> }>(api.get('/smart-access/locks/discover', { params: provider ? { provider } : {} })),
+  connections: () => data<Connection[]>(api.get('/smart-access/connections')),
+  saveConnection: (provider: string, body: Record<string, unknown>) => data<Connection>(api.put(`/smart-access/connections/${provider}`, body)),
+  testProvider: (provider: string) => data<{ ok: boolean; message: string }>(api.post(`/smart-access/connections/${provider}/test`)),
+  deleteConnection: (provider: string) => data<{ deleted: boolean }>(api.delete(`/smart-access/connections/${provider}`)),
+  encoders: () => data<Encoder[]>(api.get('/smart-access/encoders')),
+  discoverEncoders: (provider?: string) => data<{ provider: string; encoders: Array<{ externalId: string; name: string; addedAs: { id: string; name: string } | null }> }>(api.get('/smart-access/encoders/discover', { params: provider ? { provider } : {} })),
+  createEncoder: (body: Record<string, unknown>) => data<Encoder>(api.post('/smart-access/encoders', body)),
+  updateEncoder: (id: string, body: Record<string, unknown>) => data<Encoder>(api.patch(`/smart-access/encoders/${id}`, body)),
+  deleteEncoder: (id: string) => data<{ deleted: boolean }>(api.delete(`/smart-access/encoders/${id}`)),
+  bridges: () => data<Bridge[]>(api.get('/smart-access/bridges')),
+  addBridge: (name: string) => data<Bridge>(api.post('/smart-access/bridges', { name })),
+  removeBridge: (id: string) => data<{ revoked: boolean }>(api.delete(`/smart-access/bridges/${id}`)),
+  credential: (id: string) => data<Credential>(api.get(`/smart-access/credentials/${id}`)),
+  encode: (id: string, body: { encoderId: string; duplicate?: boolean }) => data<Credential>(api.post(`/smart-access/credentials/${id}/encode`, body)),
   createLock: (body: Record<string, unknown>) => data<SmartLock>(api.post('/smart-access/locks', body)),
   updateLock: (id: string, body: Record<string, unknown>) => data<SmartLock>(api.patch(`/smart-access/locks/${id}`, body)),
   deleteLock: (id: string) => data<{ deleted: boolean }>(api.delete(`/smart-access/locks/${id}`)),

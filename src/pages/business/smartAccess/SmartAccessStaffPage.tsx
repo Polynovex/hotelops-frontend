@@ -20,8 +20,9 @@ import { useSnackbar } from 'notistack';
 import DataTable, { DataTableColumn } from '../../../components/common/DataTable';
 import ConfirmationDialog from '../../../components/common/ConfirmationDialog';
 import LogoLoader from '../../../components/LogoLoader';
-import { CredentialType, errorText, Overview, SmartLock, smartAccessApi, StaffGrant, useSmartAccessPermissions } from '../../../services/smartAccess';
+import { Credential, CredentialType, errorText, Overview, SmartLock, smartAccessApi, StaffGrant, useSmartAccessPermissions } from '../../../services/smartAccess';
 import { CredentialStatusChip, NotConfiguredNotice, SmartAccessShell, when } from './common';
+import MakeKeyDialog from './MakeKeyDialog';
 
 type Candidate = Awaited<ReturnType<typeof smartAccessApi.staffCandidates>>[number];
 
@@ -52,6 +53,7 @@ const SmartAccessStaffPage = () => {
   const [saving, setSaving] = useState(false);
   const [toRevoke, setToRevoke] = useState<StaffGrant | null>(null);
   const [revealed, setRevealed] = useState<{ lock: string; secret: string } | null>(null);
+  const [making, setMaking] = useState<{ credential: Credential; mode: 'NEW' | 'DUPLICATE' } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,7 +97,7 @@ const SmartAccessStaffPage = () => {
     return sets.reduce((acc, s) => acc.filter((t) => s.includes(t)));
   }, [chosen]);
 
-  const isManual = chosen.some((l) => l.provider === 'MANUAL');
+  const isManual = chosen.some((l) => l.capabilities?.staffRecorded ?? l.provider === 'MANUAL');
   const hours = (new Date(until).getTime() - new Date(from).getTime()) / 3600_000;
   const maxHours = settings?.maxStaffGrantHours ?? 168;
   const windowError = Number.isNaN(hours) || hours <= 0 ? 'The end must be after the start.' : hours > maxHours ? `At most ${maxHours} hours at a time (see Settings).` : '';
@@ -169,7 +171,15 @@ const SmartAccessStaffPage = () => {
               <Typography variant="body2" sx={{ minWidth: 90 }}>{c.lock.room ? `Room ${c.lock.room.roomNumber}` : c.lock.areaName || c.lock.name}</Typography>
               <CredentialStatusChip status={c.status} onsite={c.requiresOnsiteAction} />
               {c.status === 'ACTIVE' && c.hasSecret && <Button size="small" onClick={() => void reveal(c.id, c.lock.room ? `Room ${c.lock.room.roomNumber}` : c.lock.name)}>Show</Button>}
-              {c.status === 'FAILED' && <Button size="small" onClick={() => void smartAccessApi.retry(c.id).then(load).catch((err) => enqueueSnackbar(errorText(err), { variant: 'error' }))}>Retry</Button>}
+              {c.status === 'PENDING' && c.awaitingAction === 'ENCODE' && c.madeOnEncoder && !c.pendingOperation && <Button size="small" variant="contained" onClick={() => setMaking({ credential: c, mode: 'NEW' })}>Make key</Button>}
+              {c.madeOnEncoder && c.pendingOperation?.startsWith('ENCODE') && <Button size="small" onClick={() => setMaking({ credential: c, mode: c.pendingOperation === 'ENCODE_DUPLICATE' ? 'DUPLICATE' : 'NEW' })}>Writing card…</Button>}
+              {c.madeOnEncoder && !c.pendingOperation && c.status === 'ACTIVE' && (
+                <>
+                  <Button size="small" onClick={() => setMaking({ credential: c, mode: 'NEW' })}>New card</Button>
+                  <Button size="small" onClick={() => setMaking({ credential: c, mode: 'DUPLICATE' })}>Duplicate</Button>
+                </>
+              )}
+              {c.status === 'FAILED' && c.awaitingAction !== 'ENCODE' && <Button size="small" onClick={() => void smartAccessApi.retry(c.id).then(load).catch((err) => enqueueSnackbar(errorText(err), { variant: 'error' }))}>Retry</Button>}
               {c.status === 'REVOCATION_PENDING' && c.requiresOnsiteAction && <Button size="small" onClick={() => void smartAccessApi.confirmRemoved(c.id).then(load).catch((err) => enqueueSnackbar(errorText(err), { variant: 'error' }))}>Removed at lock</Button>}
             </Stack>
           ))}
@@ -243,6 +253,12 @@ const SmartAccessStaffPage = () => {
           <Button variant="contained" onClick={() => void grant()} disabled={saving || !person || chosen.length === 0 || !supportedTypes.includes(type) || Boolean(windowError)}>{saving ? 'Granting…' : 'Grant access'}</Button>
         </DialogActions>
       </Dialog>
+
+      <MakeKeyDialog
+        credential={making?.credential ?? null}
+        mode={making?.mode ?? 'NEW'}
+        onClose={(changed) => { setMaking(null); if (changed) void load(); }}
+      />
 
       <ConfirmationDialog
         open={Boolean(toRevoke)}

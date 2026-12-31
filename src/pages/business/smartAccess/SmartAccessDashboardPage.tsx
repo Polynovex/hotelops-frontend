@@ -128,6 +128,28 @@ const SmartAccessDashboardPage = () => {
                   ))}
                 </Stack>
               )}
+              {((data.connections?.length ?? 0) > 1 || (data.bridges?.length ?? 0) > 0) && (
+                <Box mt={2}>
+                  <Typography variant="subtitle2" mb={0.5}>Lock systems</Typography>
+                  <Stack spacing={0.75}>
+                    {data.connections?.map((c) => (
+                      <Stack key={c.provider} direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                        <Typography variant="body2" noWrap>{c.name}{c.isDefault ? ' (default)' : ''}</Typography>
+                        <Chip size="small" variant="outlined" color={!c.enabled ? 'default' : c.lastError ? 'warning' : 'success'} label={!c.enabled ? 'Off' : c.lastError ? 'Problem' : 'On'} title={c.lastError ?? undefined} />
+                      </Stack>
+                    ))}
+                    {data.bridges?.map((b) => (
+                      <Stack key={b.id} direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                        <Typography variant="body2" noWrap>Bridge · {b.name}</Typography>
+                        <Stack direction="row" spacing={0.5}>
+                          <Chip size="small" variant="outlined" color={b.online ? 'success' : 'error'} label={b.online ? 'Online' : 'Offline'} />
+                          {b.online && <Chip size="small" variant="outlined" color={b.linkStatus === 'UP' ? 'success' : 'error'} label={b.linkStatus === 'UP' ? 'Lock server connected' : 'Lock server not connected'} />}
+                        </Stack>
+                      </Stack>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
                 Status last synced {when(data.lastDeviceSyncAt)} · events {when(data.lastEventSyncAt)}
               </Typography>
