@@ -136,7 +136,19 @@ export const EVENT_LABEL: Record<string, string> = {
   DEVICE_UPDATED: 'Lock updated',
   DEVICE_DEACTIVATED: 'Lock deactivated',
   DEVICE_REMOVED: 'Lock removed',
-  SETTINGS_UPDATED: 'Settings changed'
+  SETTINGS_UPDATED: 'Settings changed',
+  UNLOCK_APP: 'Unlocked with phone app',
+  UNLOCK_OTHER: 'Unlocked',
+  ACCESS_DENIED: 'Entry refused by the lock',
+  CARD_REQUESTED: 'Card requested at the desk',
+  CARD_DUPLICATE_REQUESTED: 'Duplicate card requested',
+  CARD_ENCODED: 'Key card made',
+  CARD_DUPLICATED: 'Duplicate card made',
+  CARD_FAILED: 'Card could not be made',
+  CONNECTION_UPDATED: 'Lock system connection changed',
+  ENCODER_ADDED: 'Encoder added',
+  BRIDGE_ADDED: 'Bridge added',
+  BRIDGE_REMOVED: 'Bridge removed'
 };
 
 export const eventLabel = (type: string) => EVENT_LABEL[type] ?? type.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());

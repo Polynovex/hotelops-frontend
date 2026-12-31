@@ -19,6 +19,7 @@ import { useSnackbar } from 'notistack';
 import LogoLoader from '../../../components/LogoLoader';
 import { CredentialType, errorText, ProviderDescriptor, SmartAccessSettings, smartAccessApi } from '../../../services/smartAccess';
 import { SmartAccessShell, when } from './common';
+import ConnectionsPanel from './ConnectionsPanel';
 
 const STAFF_ROLES = ['HOUSEKEEPING', 'RECEPTIONIST', 'FRONT_OFFICE', 'MANAGER', 'SUPPORT_STAFF', 'POS_STAFF', 'ACCOUNTANT', 'HR'];
 const roleLabel = (role: string) => role.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -57,6 +58,7 @@ const SmartAccessSettingsPage = () => {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [panelKey, setPanelKey] = useState(0);
 
   const apply = (config: SmartAccessSettings | null, list: ProviderDescriptor[]) => {
     setSaved(config);
@@ -106,6 +108,7 @@ const SmartAccessSettingsPage = () => {
         credentials
       });
       apply(result, providers);
+      setPanelKey((k) => k + 1);
       enqueueSnackbar('Settings saved', { variant: 'success' });
     } catch (err) {
       enqueueSnackbar(errorText(err), { variant: 'error' });
@@ -152,7 +155,8 @@ const SmartAccessSettingsPage = () => {
       <Grid container spacing={2}>
         <Grid item xs={12} lg={6}>
           <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '12px' }}>
-            <Typography variant="h6" mb={2}>Provider</Typography>
+            <Typography variant="h6">Default lock system</Typography>
+            <Typography variant="body2" color="text.secondary" mb={2}>Used for new locks. Hotels with more than one system add the others under Lock systems below.</Typography>
             <Stack spacing={2}>
               <TextField select label="Lock system" value={form.provider} onChange={(e) => { set('provider', e.target.value); setTestResult(null); }}>
                 {providers.map((p) => (
@@ -239,6 +243,8 @@ const SmartAccessSettingsPage = () => {
           </Paper>
         </Grid>
       </Grid>
+
+      <ConnectionsPanel key={panelKey} providers={providers} />
     </SmartAccessShell>
   );
 };

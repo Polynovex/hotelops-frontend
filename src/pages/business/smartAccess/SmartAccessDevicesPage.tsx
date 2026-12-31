@@ -11,6 +11,7 @@ import {
   FormControlLabel,
   IconButton,
   InputAdornment,
+  Menu,
   MenuItem,
   Paper,
   Stack,
@@ -35,14 +36,25 @@ import DataTable, { DataTableColumn } from '../../../components/common/DataTable
 import ConfirmationDialog from '../../../components/common/ConfirmationDialog';
 import LogoLoader from '../../../components/LogoLoader';
 import { roomService } from '../../../services/api';
-import { errorText, SmartLock, smartAccessApi, useSmartAccessPermissions } from '../../../services/smartAccess';
+import { Encoder, errorText, Overview, ProviderDescriptor, SmartLock, smartAccessApi, useSmartAccessPermissions } from '../../../services/smartAccess';
 import { ConnectivityChip, NotConfiguredNotice, SmartAccessShell, when } from './common';
 
 type Room = { id: string; roomNumber: string; name?: string | null };
 type Gateway = Awaited<ReturnType<typeof smartAccessApi.gateways>>[number];
 type Discovered = Awaited<ReturnType<typeof smartAccessApi.discover>>['devices'][number];
 
-const emptyForm = { externalId: '', name: '', model: '', macAddress: '', roomId: '', areaName: '', gatewayId: '' };
+type FoundEncoder = Awaited<ReturnType<typeof smartAccessApi.discoverEncoders>>['encoders'][number];
+
+const emptyForm = { provider: '', externalId: '', name: '', model: '', macAddress: '', roomId: '', areaName: '', gatewayId: '', keysExpireOnTheirOwn: false };
+const emptyEncoder = { provider: '', externalId: '', name: '', location: '' };
+
+/** What the device ID means for each kind of provider. */
+const deviceIdHelp = (code: string) => {
+  if (code === 'FIAS_BRIDGE') return 'The room number exactly as the key system knows it.';
+  if (code === 'MANUAL') return 'Any label you use for this lock, such as the room number.';
+  if (code === 'SEAM') return 'Use “Find locks on account” to fill this in.';
+  return 'The lock ID shown in the provider’s app, or found with “Find locks on account”.';
+};
 
 const SmartAccessDevicesPage = () => {
   const { enqueueSnackbar } = useSnackbar();
@@ -60,19 +72,33 @@ const SmartAccessDevicesPage = () => {
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [discovered, setDiscovered] = useState<Discovered[] | null>(null);
+  const [discoveredFrom, setDiscoveredFrom] = useState('');
   const [toDelete, setToDelete] = useState<SmartLock | null>(null);
+  const [providers, setProviders] = useState<ProviderDescriptor[]>([]);
+  const [connections, setConnections] = useState<NonNullable<Overview['connections']>>([]);
+  const [encoders, setEncoders] = useState<Encoder[]>([]);
+  const [discoverMenu, setDiscoverMenu] = useState<HTMLElement | null>(null);
+  const [encoderDialog, setEncoderDialog] = useState<{ mode: 'create' | 'edit'; encoder?: Encoder } | null>(null);
+  const [encoderForm, setEncoderForm] = useState(emptyEncoder);
+  const [foundEncoders, setFoundEncoders] = useState<{ provider: string; encoders: FoundEncoder[] } | null>(null);
+  const [encoderToDelete, setEncoderToDelete] = useState<Encoder | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [lockRows, roomRows, gatewayRows, overview] = await Promise.all([
+      const [lockRows, roomRows, gatewayRows, overview, providerRows, encoderRows] = await Promise.all([
         smartAccessApi.locks(),
         roomService.getAll().catch(() => []),
         smartAccessApi.gateways().catch(() => []),
-        smartAccessApi.overview().catch(() => null)
+        smartAccessApi.overview().catch(() => null),
+        smartAccessApi.providers().catch(() => [] as ProviderDescriptor[]),
+        smartAccessApi.encoders().catch(() => [] as Encoder[])
       ]);
       setLocks(lockRows);
+      setProviders(providerRows);
+      setConnections(overview?.connections ?? []);
+      setEncoders(encoderRows);
       const list = Array.isArray(roomRows) ? roomRows : (roomRows as { data?: Room[]; rooms?: Room[] })?.data ?? (roomRows as { rooms?: Room[] })?.rooms ?? [];
       setRooms([...(list as Room[])].sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true })));
       setGateways(gatewayRows);
@@ -94,15 +120,27 @@ const SmartAccessDevicesPage = () => {
     return locks.filter((l) => `${l.name} ${l.externalId} ${l.room?.roomNumber ?? ''} ${l.areaName ?? ''} ${l.model ?? ''}`.toLowerCase().includes(q));
   }, [locks, search]);
 
+  const providerOf = useCallback((code: string) => providers.find((p) => p.code === code), [providers]);
+  const defaultProvider = connections.find((c) => c.isDefault)?.provider ?? connections[0]?.provider ?? 'MANUAL';
+  /** Providers a lock can be registered under: those with an enabled connection, plus manual. */
+  const lockProviders = useMemo(() => {
+    const codes = new Set(connections.filter((c) => c.enabled && c.operational).map((c) => c.provider));
+    codes.add('MANUAL');
+    return providers.filter((p) => p.operational && codes.has(p.code));
+  }, [connections, providers]);
+  const discoverable = lockProviders.filter((p) => p.capabilities.deviceDiscovery);
+  const encoderProviders = lockProviders.filter((p) => p.capabilities.encoderCredentialTypes.length > 0);
+  const encoderDiscoverable = encoderProviders.filter((p) => p.capabilities.encoderDiscovery);
+
   const mappedRooms = useMemo(() => new Map(locks.filter((l) => l.isActive && l.room).map((l) => [l.room!.id, l])), [locks]);
 
   const openCreate = (prefill?: Partial<typeof emptyForm>) => {
-    setForm({ ...emptyForm, ...prefill });
+    setForm({ ...emptyForm, provider: defaultProvider, ...prefill });
     setIsActive(true);
     setDialog({ mode: 'create' });
   };
   const openEdit = (lock: SmartLock) => {
-    setForm({ externalId: lock.externalId, name: lock.name, model: lock.model ?? '', macAddress: lock.macAddress ?? '', roomId: lock.room?.id ?? '', areaName: lock.areaName ?? '', gatewayId: lock.gateway?.id ?? '' });
+    setForm({ provider: lock.provider, keysExpireOnTheirOwn: Boolean(lock.keysExpireOnTheirOwn ?? lock.capabilities?.keysExpireOnTheirOwn), externalId: lock.externalId, name: lock.name, model: lock.model ?? '', macAddress: lock.macAddress ?? '', roomId: lock.room?.id ?? '', areaName: lock.areaName ?? '', gatewayId: lock.gateway?.id ?? '' });
     setIsActive(lock.isActive);
     setDialog({ mode: 'edit', lock });
   };
@@ -113,6 +151,8 @@ const SmartAccessDevicesPage = () => {
     try {
       if (dialog.mode === 'create') {
         await smartAccessApi.createLock({
+          provider: form.provider || undefined,
+          ...(form.provider === 'MANUAL' ? { keysExpireOnTheirOwn: form.keysExpireOnTheirOwn } : {}),
           externalId: form.externalId.trim(),
           name: form.name.trim(),
           model: form.model.trim() || null,
@@ -129,6 +169,7 @@ const SmartAccessDevicesPage = () => {
           roomId: form.roomId || null,
           areaName: form.areaName.trim() || null,
           gatewayId: form.gatewayId || null,
+          ...(form.provider === 'MANUAL' ? { keysExpireOnTheirOwn: form.keysExpireOnTheirOwn } : {}),
           isActive
         });
         enqueueSnackbar('Lock updated', { variant: 'success' });
@@ -171,11 +212,13 @@ const SmartAccessDevicesPage = () => {
     }
   };
 
-  const discover = async () => {
+  const discover = async (provider?: string) => {
+    setDiscoverMenu(null);
     setBusy('discover');
     try {
-      const result = await smartAccessApi.discover();
+      const result = await smartAccessApi.discover(provider);
       setDiscovered(result.devices);
+      setDiscoveredFrom(result.provider);
       if (result.devices.length === 0) enqueueSnackbar('No locks found on the provider account (or this provider cannot list them).', { variant: 'info' });
     } catch (err) {
       enqueueSnackbar(errorText(err), { variant: 'error' });
@@ -197,6 +240,72 @@ const SmartAccessDevicesPage = () => {
     }
   };
 
+  const openEncoder = (prefill?: Partial<typeof emptyEncoder>) => {
+    setEncoderForm({ ...emptyEncoder, provider: encoderProviders[0]?.code ?? '', ...prefill });
+    setEncoderDialog({ mode: 'create' });
+  };
+
+  const saveEncoder = async () => {
+    if (!encoderDialog) return;
+    setSaving(true);
+    try {
+      if (encoderDialog.mode === 'create') {
+        await smartAccessApi.createEncoder({ provider: encoderForm.provider, externalId: encoderForm.externalId.trim(), name: encoderForm.name.trim(), location: encoderForm.location.trim() || null });
+        enqueueSnackbar('Encoder added', { variant: 'success' });
+      } else if (encoderDialog.encoder) {
+        await smartAccessApi.updateEncoder(encoderDialog.encoder.id, { name: encoderForm.name.trim(), location: encoderForm.location.trim() || null });
+        enqueueSnackbar('Encoder updated', { variant: 'success' });
+      }
+      setEncoderDialog(null);
+      await load();
+    } catch (err) {
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleEncoder = async (encoder: Encoder) => {
+    setBusy(encoder.id);
+    try {
+      await smartAccessApi.updateEncoder(encoder.id, { isActive: !encoder.isActive });
+      await load();
+    } catch (err) {
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const findEncoders = async (provider: string) => {
+    setBusy('encoders');
+    try {
+      const result = await smartAccessApi.discoverEncoders(provider);
+      if (result.encoders.length === 0) enqueueSnackbar('No encoders found on the provider account.', { variant: 'info' });
+      else setFoundEncoders(result);
+    } catch (err) {
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeEncoder = async () => {
+    if (!encoderToDelete) return;
+    const id = encoderToDelete.id;
+    setEncoderToDelete(null);
+    try {
+      await smartAccessApi.deleteEncoder(id);
+      enqueueSnackbar('Encoder removed', { variant: 'success' });
+      await load();
+    } catch (err) {
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+    }
+  };
+
+  const fias = encoderForm.provider === 'FIAS_BRIDGE';
+  const formProvider = providerOf(form.provider);
+
   const columns: DataTableColumn<SmartLock>[] = [
     {
       key: 'name',
@@ -206,6 +315,7 @@ const SmartAccessDevicesPage = () => {
         <Box>
           <Typography fontWeight={600}>{l.name}</Typography>
           <Typography variant="caption" color="text.secondary">{l.providerName} · ID {l.externalId}</Typography>
+          {(l.capabilities?.encoderCredentialTypes?.length ?? 0) > 0 && <Chip size="small" variant="outlined" label="Desk cards" sx={{ ml: 1, height: 20 }} />}
         </Box>
       )
     },
@@ -242,7 +352,15 @@ const SmartAccessDevicesPage = () => {
         perms.manage && (
           <>
             <Button startIcon={<SyncRounded />} disabled={busy === 'sync'} onClick={() => void syncAll()}>Sync status</Button>
-            <Button variant="outlined" disabled={busy === 'discover'} onClick={() => void discover()}>Find locks on account</Button>
+            {discoverable.length > 0 && (
+              <Button
+                variant="outlined"
+                disabled={busy === 'discover'}
+                onClick={(e) => (discoverable.length === 1 ? void discover(discoverable[0].code) : setDiscoverMenu(e.currentTarget))}
+              >
+                Find locks on account
+              </Button>
+            )}
             <Button variant="contained" startIcon={<AddRounded />} onClick={() => openCreate()}>Register lock</Button>
           </>
         )
@@ -260,6 +378,58 @@ const SmartAccessDevicesPage = () => {
         inputProps={{ 'aria-label': 'Search locks' }}
       />
       {loading ? <LogoLoader inline minHeight={160} label="Loading locks" /> : <DataTable columns={columns} rows={visible} rowKey={(l) => l.id} emptyText={locks.length ? 'No locks match your search.' : 'No locks registered yet.'} minWidth={900} />}
+
+      <Menu anchorEl={discoverMenu} open={Boolean(discoverMenu)} onClose={() => setDiscoverMenu(null)}>
+        {discoverable.map((p) => <MenuItem key={p.code} onClick={() => void discover(p.code)}>{p.name}</MenuItem>)}
+      </Menu>
+
+      {(encoders.length > 0 || encoderProviders.length > 0) && (
+        <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '12px', mt: 3 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1} mb={1}>
+            <Box>
+              <Typography variant="h6">Encoders</Typography>
+              <Typography variant="body2" color="text.secondary">The card writers at the front desk. Staff pick one when they make a key card.</Typography>
+            </Box>
+            {perms.manage && (
+              <Stack direction="row" spacing={1}>
+                {encoderDiscoverable.map((p) => (
+                  <Button key={p.code} size="small" disabled={busy === 'encoders'} onClick={() => void findEncoders(p.code)}>Find on {p.name}</Button>
+                ))}
+                {encoderProviders.length > 0 && <Button size="small" variant="outlined" startIcon={<AddRounded />} onClick={() => openEncoder()}>Add encoder</Button>}
+              </Stack>
+            )}
+          </Stack>
+          {encoders.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No encoders yet.</Typography>
+          ) : (
+            <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small">
+                <TableHead><TableRow><TableCell>Name</TableCell><TableCell>Lock system</TableCell><TableCell>ID</TableCell><TableCell>Location</TableCell><TableCell>Status</TableCell><TableCell /></TableRow></TableHead>
+                <TableBody>
+                  {encoders.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell>{e.name}</TableCell>
+                      <TableCell>{e.providerName}</TableCell>
+                      <TableCell>{e.externalId}</TableCell>
+                      <TableCell>{e.location ?? '—'}</TableCell>
+                      <TableCell>{e.isActive ? <Chip size="small" color="success" variant="outlined" label="In use" /> : <Chip size="small" variant="outlined" label="Deactivated" />}</TableCell>
+                      <TableCell align="right">
+                        {perms.manage && (
+                          <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                            <Button size="small" disabled={busy === e.id} onClick={() => void toggleEncoder(e)}>{e.isActive ? 'Deactivate' : 'Activate'}</Button>
+                            <Tooltip title="Edit"><IconButton size="small" onClick={() => { setEncoderForm({ provider: e.provider, externalId: e.externalId, name: e.name, location: e.location ?? '' }); setEncoderDialog({ mode: 'edit', encoder: e }); }} aria-label={`Edit ${e.name}`}><EditRounded fontSize="small" /></IconButton></Tooltip>
+                            <Tooltip title="Delete"><IconButton size="small" onClick={() => setEncoderToDelete(e)} aria-label={`Delete ${e.name}`}><DeleteOutlineRounded fontSize="small" /></IconButton></Tooltip>
+                          </Stack>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          )}
+        </Paper>
+      )}
 
       {gateways.length > 0 && (
         <Paper variant="outlined" sx={{ p: 2.5, borderRadius: '12px', mt: 3 }}>
@@ -286,7 +456,14 @@ const SmartAccessDevicesPage = () => {
         <DialogTitle>{dialog?.mode === 'create' ? 'Register lock' : `Edit ${dialog?.lock?.name ?? 'lock'}`}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField label="Device ID (from the provider)" value={form.externalId} disabled={dialog?.mode === 'edit'} onChange={(e) => setForm({ ...form, externalId: e.target.value })} required helperText="For TTLock this is the lock ID shown in the TTLock app or found with “Find locks on account”." />
+            {dialog?.mode === 'create' ? (
+              <TextField select label="Lock system" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} helperText="Each lock can use a different system. Connect a system under Settings first.">
+                {lockProviders.map((p) => <MenuItem key={p.code} value={p.code}>{p.name}</MenuItem>)}
+              </TextField>
+            ) : (
+              <TextField label="Lock system" value={dialog?.lock?.providerName ?? ''} disabled />
+            )}
+            <TextField label="Device ID (from the provider)" value={form.externalId} disabled={dialog?.mode === 'edit'} onChange={(e) => setForm({ ...form, externalId: e.target.value })} required helperText={deviceIdHelp(form.provider)} />
             <TextField label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required placeholder="Room 101 door" />
             <TextField select label="Room" value={form.roomId} onChange={(e) => setForm({ ...form, roomId: e.target.value })} helperText="Guests checked into this room get access to this lock.">
               <MenuItem value="">No room (shared area)</MenuItem>
@@ -309,6 +486,15 @@ const SmartAccessDevicesPage = () => {
             )}
             <TextField label="Model (optional)" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
             {dialog?.mode === 'create' && <TextField label="MAC address (optional)" value={form.macAddress} onChange={(e) => setForm({ ...form, macAddress: e.target.value })} />}
+            {form.provider === 'MANUAL' && (
+              <FormControlLabel
+                control={<Switch checked={form.keysExpireOnTheirOwn} onChange={(e) => setForm({ ...form, keysExpireOnTheirOwn: e.target.checked })} />}
+                label="Keys stop working on their own at the end time (cards with an expiry date). Off: someone must remove each key at the lock."
+              />
+            )}
+            {formProvider && formProvider.capabilities.encoderCredentialTypes.length > 0 && (
+              <Alert severity="info">Keys for this lock are cards made on a front-desk encoder. Add the encoder under Encoders.</Alert>
+            )}
             {dialog?.mode === 'edit' && (
               <FormControlLabel control={<Switch checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />} label={isActive ? 'Active' : 'Deactivated (guests and staff lose access through HotelOpX)'} />
             )}
@@ -340,7 +526,7 @@ const SmartAccessDevicesPage = () => {
                         {d.registeredAs ? (
                           <Chip size="small" label={`Registered as ${d.registeredAs.name}`} />
                         ) : (
-                          <Button size="small" onClick={() => { setDiscovered(null); openCreate({ externalId: d.externalId, name: d.name, macAddress: d.macAddress ?? '' }); }}>Register</Button>
+                          <Button size="small" onClick={() => { setDiscovered(null); openCreate({ provider: discoveredFrom, externalId: d.externalId, name: d.name, macAddress: d.macAddress ?? '' }); }}>Register</Button>
                         )}
                       </TableCell>
                     </TableRow>
@@ -352,6 +538,63 @@ const SmartAccessDevicesPage = () => {
         </DialogContent>
         <DialogActions><Button onClick={() => setDiscovered(null)}>Close</Button></DialogActions>
       </Dialog>
+
+      <Dialog open={Boolean(encoderDialog)} onClose={() => !saving && setEncoderDialog(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{encoderDialog?.mode === 'create' ? 'Add encoder' : `Edit ${encoderDialog?.encoder?.name ?? 'encoder'}`}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField select label="Lock system" value={encoderForm.provider} disabled={encoderDialog?.mode === 'edit'} onChange={(e) => setEncoderForm({ ...encoderForm, provider: e.target.value })}>
+              {(encoderDialog?.mode === 'edit' ? providers : encoderProviders).map((p) => <MenuItem key={p.code} value={p.code}>{p.name}</MenuItem>)}
+            </TextField>
+            <TextField
+              label={fias ? 'Key coder number' : 'Encoder ID'}
+              value={encoderForm.externalId}
+              disabled={encoderDialog?.mode === 'edit'}
+              onChange={(e) => setEncoderForm({ ...encoderForm, externalId: e.target.value })}
+              required
+              helperText={fias ? 'The number the key system gives this encoder (1 to 8 letters or digits). Ask the lock vendor.' : 'Found with “Find on …”, or from the provider.'}
+            />
+            <TextField label="Name" value={encoderForm.name} onChange={(e) => setEncoderForm({ ...encoderForm, name: e.target.value })} required placeholder="Front desk 1" />
+            <TextField label="Location (optional)" value={encoderForm.location} onChange={(e) => setEncoderForm({ ...encoderForm, location: e.target.value })} placeholder="Reception" />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEncoderDialog(null)} disabled={saving}>Cancel</Button>
+          <Button variant="contained" onClick={() => void saveEncoder()} disabled={saving || !encoderForm.provider || !encoderForm.externalId.trim() || !encoderForm.name.trim()}>{saving ? 'Saving…' : 'Save'}</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(foundEncoders)} onClose={() => setFoundEncoders(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Encoders on the provider account</DialogTitle>
+        <DialogContent>
+          <Table size="small">
+            <TableHead><TableRow><TableCell>Name</TableCell><TableCell>ID</TableCell><TableCell /></TableRow></TableHead>
+            <TableBody>
+              {foundEncoders?.encoders.map((e) => (
+                <TableRow key={e.externalId}>
+                  <TableCell>{e.name}</TableCell>
+                  <TableCell>{e.externalId}</TableCell>
+                  <TableCell align="right">
+                    {e.addedAs ? <Chip size="small" label={`Added as ${e.addedAs.name}`} /> : (
+                      <Button size="small" onClick={() => { const from = foundEncoders.provider; setFoundEncoders(null); openEncoder({ provider: from, externalId: e.externalId, name: e.name }); }}>Add</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DialogContent>
+        <DialogActions><Button onClick={() => setFoundEncoders(null)}>Close</Button></DialogActions>
+      </Dialog>
+
+      <ConfirmationDialog
+        open={Boolean(encoderToDelete)}
+        title={`Remove ${encoderToDelete?.name ?? 'encoder'}?`}
+        message="Staff can no longer make cards on it from HotelOpX. Cards already made keep working."
+        confirmLabel="Remove"
+        onCancel={() => setEncoderToDelete(null)}
+        onConfirm={() => void removeEncoder()}
+      />
 
       <ConfirmationDialog
         open={Boolean(toDelete)}
