@@ -146,17 +146,21 @@ const GroupGuestsPage = () => {
                         </Stack>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2">{g.email || '—'}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {g.phone || ''}
-                        </Typography>
+                        <Typography variant="body2">{g.email || g.phone || '—'}</Typography>
+                        {g.email && g.phone && (
+                          <Typography variant="caption" color="text.secondary">
+                            {g.phone}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell>
                         <PropertyName name={g.property} />
                       </TableCell>
                       <TableCell align="right">
-                        {g.atActiveProperty || g.copiedHere ? (
+                        {g.atActiveProperty ? (
                           <Chip size="small" color="success" variant="outlined" label="At this property" />
+                        ) : g.copiedHere || g.alreadyHere ? (
+                          <Chip size="small" color="success" variant="outlined" label="Already here" />
                         ) : (
                           <Button size="small" variant="outlined" disabled={copying !== null} onClick={() => copy(g.id)}>
                             {copying === g.id ? 'Copying…' : 'Use here'}
