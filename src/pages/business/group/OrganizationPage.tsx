@@ -3,6 +3,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import {
   Alert,
   Autocomplete,
+  Avatar,
   Box,
   Button,
   Checkbox,
@@ -32,6 +33,21 @@ import {
   Typography
 } from '@mui/material';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import AddRounded from '@mui/icons-material/AddRounded';
+import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
+import KingBedOutlined from '@mui/icons-material/KingBedOutlined';
+import PeopleOutline from '@mui/icons-material/PeopleOutline';
+import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import { useSnackbar } from 'notistack';
+import LogoLoader from '../../../components/LogoLoader';
+import ConfirmationDialog from '../../../components/common/ConfirmationDialog';
+import RowActionsMenu from '../../../components/common/RowActionsMenu';
+import { MetricCard, MetricGrid } from '../../../components/dashboard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Layout from '../../../components/Layout';
 import { organizationService } from '../../../services/organization.service';
@@ -164,6 +180,7 @@ const MembersDialog = ({ property, onClose, canAppointAdmin }: any) => {
   const [role, setRole] = useState('RECEPTIONIST');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'warning'; text: string } | null>(null);
+  const [removing, setRemoving] = useState<any>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['property-members', property.id] });
 
@@ -269,7 +286,7 @@ const MembersDialog = ({ property, onClose, canAppointAdmin }: any) => {
                   <TableCell align="right">
                     {m.via === 'MEMBER' && (
                       <Tooltip title="Remove from this property">
-                        <IconButton size="small" onClick={() => remove(m.id)}>
+                        <IconButton size="small" aria-label={`Remove ${m.firstName} ${m.lastName} from this property`} onClick={() => setRemoving(m)}>
                           <DeleteOutlineRounded fontSize="small" />
                         </IconButton>
                       </Tooltip>
@@ -284,41 +301,120 @@ const MembersDialog = ({ property, onClose, canAppointAdmin }: any) => {
       <DialogActions>
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
+      <ConfirmationDialog
+        open={Boolean(removing)}
+        title={`Remove ${removing?.firstName ?? ''} ${removing?.lastName ?? ''} from ${property.name}?`}
+        message="They lose access to this property. Their account and staff record at their home property are not affected."
+        confirmLabel="Remove"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          const id = removing?.id;
+          setRemoving(null);
+          if (id) void remove(id);
+        }}
+      />
     </Dialog>
   );
 };
 
+/* ─── Group defaults for one property ─────────────────────────────────── */
+const InheritDialog = ({ property, sections, onClose, onSave }: any) => {
+  const [inherit, setInherit] = useState<string[]>(property.inherits ?? []);
+  return (
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>{property.name}: group defaults</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Ticked sections follow the group defaults. Unticked sections are set by the property itself.
+        </Typography>
+        <FormGroup>
+          {sections.map((s: string) => (
+            <FormControlLabel
+              key={s}
+              control={<Checkbox checked={inherit.includes(s)} onChange={(e) => setInherit(e.target.checked ? [...inherit, s] : inherit.filter((x) => x !== s))} />}
+              label={sectionName(s)}
+            />
+          ))}
+        </FormGroup>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={() => onSave(inherit)}>
+          Save
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+/** A card in the style of the other settings pages: icon, title, one line of help. */
+const SectionCard = ({ icon: Icon, title, subtitle, action, children }: any) => (
+  <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ p: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+      <Stack direction="row" spacing={1.5} alignItems="center">
+        <Icon color="primary" />
+        <Box>
+          <Typography variant="h6" fontWeight={700}>
+            {title}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {subtitle}
+          </Typography>
+        </Box>
+      </Stack>
+      {action}
+    </Stack>
+    {children}
+  </Paper>
+);
+
+const headSx = { '& th': { bgcolor: 'action.hover', fontWeight: 600, color: 'text.secondary' } };
+
+type Confirm = { title: string; message: string; confirmLabel: string; run: () => void };
+
 /* ─── Page ─────────────────────────────────────────────────────────────── */
 const OrganizationPage = () => {
   const queryClient = useQueryClient();
+  const { enqueueSnackbar } = useSnackbar();
   const { data, isLoading, error } = useQuery({ queryKey: ['organization'], queryFn: organizationService.getOrganization });
   const people = useQuery({ queryKey: ['org-people'], queryFn: organizationService.people, enabled: Boolean(data?.isOwner) });
   const [tab, setTab] = useState('properties');
   const [adding, setAdding] = useState(false);
   const [roster, setRoster] = useState<any>(null);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [editingInherit, setEditingInherit] = useState<any>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [switching, setSwitching] = useState<string | null>(null);
   const [regional, setRegional] = useState<{ person: any; propertyIds: string[] }>({ person: null, propertyIds: [] });
   const [defaults, setDefaults] = useState<{ from: string; sections: string[] }>({ from: '', sections: [] });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organization'] });
   const act = async (fn: () => Promise<unknown>, success: string) => {
-    setMessage(null);
     try {
       await fn();
-      setMessage({ type: 'success', text: success });
+      enqueueSnackbar(success, { variant: 'success' });
       await refresh();
       await queryClient.invalidateQueries({ queryKey: ['my-properties'] });
+      return true;
     } catch (err) {
-      setMessage({ type: 'error', text: errorText(err) });
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+      return false;
+    }
+  };
+
+  const switchTo = async (property: any) => {
+    setSwitching(property.id);
+    try {
+      await organizationService.switchTo(property.id);
+    } catch (err) {
+      enqueueSnackbar(errorText(err), { variant: 'error' });
+      setSwitching(null);
     }
   };
 
   if (isLoading) {
     return (
       <Layout>
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
+        <LogoLoader inline minHeight={240} label="Loading properties" />
       </Layout>
     );
   }
@@ -329,131 +425,165 @@ const OrganizationPage = () => {
   const canAppointAdmin = isOwner || data?.role === 'REGIONAL_MANAGER';
   const subscription = data?.subscription;
   const members: any[] = data?.members ?? [];
+  const locked = Boolean(isOwner && subscription && !subscription.multiPropertyAllowed);
+  const totalRooms = properties.reduce((sum, p) => sum + (Number(p.rooms) || 0), 0);
+  const totalStaff = properties.reduce((sum, p) => sum + (Number(p.users) || 0), 0);
 
   return (
     <Layout>
-      <Container maxWidth="xl" sx={{ py: 3 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={2} sx={{ mb: 2 }}>
-          <Box>
+      <Container maxWidth="xl" sx={{ py: { xs: 2, md: 4 }, overflowX: 'hidden' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1.5} sx={{ mb: 3 }}>
+          <Box sx={{ minWidth: 0 }}>
             <Typography variant="h4" sx={{ fontWeight: 700 }}>
-              {data?.organization?.name || 'Properties'}
+              Properties
             </Typography>
-            <Typography color="text.secondary">
-              {properties.length} propert{properties.length === 1 ? 'y' : 'ies'}
-              {data?.role ? ` · You are ${data.role === 'OWNER' ? 'the owner' : 'a regional manager'}` : ''}
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 760 }}>
+              {data?.organization?.name ? `${data.organization.name}: ` : ''}
+              every property in your group, who works where, and the settings they share.
+              {data?.role ? ` You are ${data.role === 'OWNER' ? 'the owner' : 'a regional manager'}.` : ''}
             </Typography>
           </Box>
           {isOwner && (
-            <Button
-              variant="contained"
-              disabled={Boolean(subscription && !subscription.multiPropertyAllowed)}
-              startIcon={subscription && !subscription.multiPropertyAllowed ? <LockOutlinedIcon /> : undefined}
-              onClick={() => setAdding(true)}
-            >
+            <Button variant="contained" disabled={locked} startIcon={locked ? <LockOutlinedIcon /> : <AddRounded />} onClick={() => setAdding(true)}>
               Add property
             </Button>
           )}
         </Stack>
-        {error && <Alert severity="error">{errorText(error)}</Alert>}
-        {message && (
-          <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
-            {message.text}
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {errorText(error)}
           </Alert>
         )}
-        {isOwner && subscription && !subscription.multiPropertyAllowed && (
+        {locked && (
           <Alert severity="info" sx={{ mb: 2 }}>
             Multiple properties come with the Enterprise plan. Upgrade to add more properties.
           </Alert>
         )}
 
-        <Tabs value={tab} onChange={(_e, v) => setTab(v)} sx={{ mb: 2 }}>
-          <Tab value="properties" label="Properties" />
-          {isOwner && <Tab value="roles" label="Group roles" />}
-          {isOwner && <Tab value="defaults" label="Group defaults" />}
-          {isOwner && <Tab value="billing" label="Billing" />}
+        <Box sx={{ mb: 3 }}>
+          <MetricGrid>
+            <MetricCard label="Properties" value={properties.length} icon={ApartmentOutlined} tone="primary" />
+            <MetricCard label="Rooms" value={totalRooms} caption="Across all properties" icon={KingBedOutlined} />
+            <MetricCard label="Staff" value={totalStaff} caption="Accounts across all properties" icon={PeopleOutline} />
+            {isOwner && subscription && (
+              <MetricCard
+                label={subscription.billingCycle === 'ANNUAL' ? 'Billed this year' : 'Billed this month'}
+                value={naira(subscription.total)}
+                caption={subscription.renewsAt ? `Renews ${new Date(subscription.renewsAt).toLocaleDateString()}` : undefined}
+                icon={ReceiptLongOutlined}
+              />
+            )}
+          </MetricGrid>
+        </Box>
+
+        <Tabs value={tab} onChange={(_e, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+          <Tab value="properties" label="Properties" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          {isOwner && <Tab value="roles" label="Group roles" sx={{ textTransform: 'none', fontWeight: 600 }} />}
+          {isOwner && <Tab value="defaults" label="Group defaults" sx={{ textTransform: 'none', fontWeight: 600 }} />}
+          {isOwner && <Tab value="billing" label="Billing" sx={{ textTransform: 'none', fontWeight: 600 }} />}
         </Tabs>
 
         {tab === 'properties' && (
-          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Property</TableCell>
-                  <TableCell align="right">Rooms</TableCell>
-                  <TableCell align="right">Staff</TableCell>
-                  <TableCell>Follows group defaults</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {properties.map((p) => (
-                  <TableRow key={p.id} hover>
-                    <TableCell>
-                      <Typography sx={{ fontWeight: 600 }}>
-                        {p.name} {p.id === data?.activeHotelId && <Chip size="small" color="primary" label="Current" sx={{ ml: 1 }} />}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {p.address}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="right">{p.rooms}</TableCell>
-                    <TableCell align="right">{p.users}</TableCell>
-                    <TableCell sx={{ maxWidth: 320 }}>
-                      {isOwner ? (
-                        <Autocomplete
-                          multiple
-                          size="small"
-                          limitTags={2}
-                          options={sections}
-                          value={p.inherits}
-                          getOptionLabel={sectionName}
-                          onChange={(_e, v) => act(() => organizationService.updateProperty(p.id, { inherit: v }), `${p.name} updated.`)}
-                          renderInput={(params) => <TextField {...params} placeholder={p.inherits.length ? '' : 'Own settings'} />}
-                        />
-                      ) : (
-                        p.inherits.map(sectionName).join(', ') || 'Own settings'
-                      )}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Stack direction="row" spacing={1} justifyContent="flex-end">
-                        <Button size="small" onClick={() => setRoster(p)}>
-                          Staff
-                        </Button>
-                        {p.id !== data?.activeHotelId && (
-                          <Button size="small" onClick={() => organizationService.switchTo(p.id).catch((err) => setMessage({ type: 'error', text: errorText(err) }))}>
-                            Switch to
-                          </Button>
-                        )}
-                        {isOwner && properties.length > 1 && (
-                          <Button
-                            size="small"
-                            color="error"
-                            onClick={() => {
-                              if (window.confirm(`Archive ${p.name}? Its staff lose access; its records are kept.`)) {
-                                void act(() => organizationService.archiveProperty(p.id), `${p.name} archived.`);
-                              }
-                            }}
-                          >
-                            Archive
-                          </Button>
-                        )}
-                      </Stack>
-                    </TableCell>
+          <SectionCard icon={ApartmentOutlined} title="Your properties" subtitle="Switch to a property to work in it: every screen then shows that property's rooms, bookings, staff and activity.">
+            <TableContainer>
+              <Table>
+                <TableHead sx={headSx}>
+                  <TableRow>
+                    <TableCell>Property</TableCell>
+                    <TableCell align="right">Rooms</TableCell>
+                    <TableCell align="right">Staff</TableCell>
+                    <TableCell>Follows group defaults</TableCell>
+                    <TableCell align="right">Actions</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {properties.map((p) => {
+                    const current = p.id === data?.activeHotelId;
+                    return (
+                      <TableRow key={p.id} hover>
+                        <TableCell>
+                          <Stack direction="row" spacing={1.5} alignItems="center">
+                            <Avatar variant="rounded" sx={{ width: 36, height: 36, bgcolor: current ? 'primary.main' : 'action.selected', color: current ? 'primary.contrastText' : 'text.primary', fontWeight: 700, fontSize: 15 }}>
+                              {String(p.name || '?').trim().charAt(0).toUpperCase()}
+                            </Avatar>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>
+                                {current && <Chip size="small" color="primary" label="You are here" />}
+                              </Stack>
+                              <Typography variant="caption" color="text.secondary">
+                                {p.address}
+                              </Typography>
+                            </Box>
+                          </Stack>
+                        </TableCell>
+                        <TableCell align="right">{p.rooms}</TableCell>
+                        <TableCell align="right">{p.users}</TableCell>
+                        <TableCell sx={{ maxWidth: 340 }}>
+                          {p.inherits.length ? (
+                            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                              {p.inherits.slice(0, 3).map((s: string) => (
+                                <Chip key={s} size="small" variant="outlined" label={sectionName(s)} />
+                              ))}
+                              {p.inherits.length > 3 && <Chip size="small" variant="outlined" label={`+${p.inherits.length - 3} more`} />}
+                            </Stack>
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              Own settings
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                          <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
+                            {!current && (
+                              <Button size="small" variant="outlined" startIcon={<SwapHorizRounded />} disabled={switching !== null} onClick={() => switchTo(p)}>
+                                {switching === p.id ? 'Switching…' : 'Switch to'}
+                              </Button>
+                            )}
+                            <RowActionsMenu
+                              subject={p.name}
+                              size="small"
+                              actions={[
+                                { key: 'staff', label: 'Manage staff', icon: <PeopleOutline fontSize="small" />, onClick: () => setRoster(p) },
+                                { key: 'defaults', label: 'Group defaults', icon: <TuneRounded fontSize="small" />, hidden: !isOwner, onClick: () => setEditingInherit(p) },
+                                {
+                                  key: 'archive',
+                                  label: 'Archive property',
+                                  icon: <Inventory2Outlined fontSize="small" />,
+                                  destructive: true,
+                                  hidden: !isOwner || properties.length < 2,
+                                  disabled: current,
+                                  disabledReason: 'Switch to another property first',
+                                  onClick: () =>
+                                    setConfirm({
+                                      title: `Archive ${p.name}?`,
+                                      message: `${p.name} is closed: its staff can no longer sign in to it and it is taken off your group bill. Its bookings, guests and accounts are kept on record.`,
+                                      confirmLabel: 'Archive',
+                                      run: () => void act(() => organizationService.archiveProperty(p.id), `${p.name} archived.`)
+                                    })
+                                }
+                              ]}
+                            />
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </SectionCard>
         )}
 
         {tab === 'roles' && isOwner && (
-          <Stack spacing={2}>
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-              <Typography variant="h6">Add a regional manager</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                A regional manager runs the properties you give them, sees them together in the Group views, and can appoint their GMs. Billing stays with you.
-              </Typography>
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+          <Stack spacing={3}>
+            <SectionCard
+              icon={ManageAccountsOutlined}
+              title="Add a regional manager"
+              subtitle="A regional manager runs the properties you give them, sees them together in the Group views, and can appoint their GMs. Billing stays with you."
+            >
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ p: 2.5 }}>
                 <Autocomplete
                   sx={{ flex: 1 }}
                   options={people.data?.people ?? []}
@@ -478,56 +608,77 @@ const OrganizationPage = () => {
                     act(
                       () => organizationService.setOrganizationMember({ userId: regional.person.id, role: 'REGIONAL_MANAGER', propertyIds: regional.propertyIds }),
                       'Regional manager saved.'
-                    ).then(() => setRegional({ person: null, propertyIds: [] }))
+                    ).then((ok) => ok && setRegional({ person: null, propertyIds: [] }))
                   }
                 >
                   Save
                 </Button>
               </Stack>
-            </Paper>
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Person</TableCell>
-                    <TableCell>Group role</TableCell>
-                    <TableCell>Properties</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {members.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell>
-                        {m.user.firstName} {m.user.lastName}
-                        <Typography variant="caption" display="block" color="text.secondary">
-                          {m.user.email}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>{m.role === 'OWNER' ? 'Owner' : 'Regional manager'}</TableCell>
-                      <TableCell>{m.role === 'OWNER' ? 'All' : m.propertyIds.map((id: string) => properties.find((p) => p.id === id)?.name ?? id).join(', ')}</TableCell>
-                      <TableCell align="right">
-                        {(m.role !== 'OWNER' || members.filter((x) => x.role === 'OWNER').length > 1) && (
-                          <IconButton size="small" onClick={() => act(() => organizationService.removeOrganizationMember(m.user.id), 'Group role removed.')}>
-                            <DeleteOutlineRounded fontSize="small" />
-                          </IconButton>
-                        )}
-                      </TableCell>
+            </SectionCard>
+            <SectionCard icon={BadgeOutlined} title="Group roles" subtitle="Owners see every property; regional managers see the ones listed.">
+              <TableContainer>
+                <Table size="small">
+                  <TableHead sx={headSx}>
+                    <TableRow>
+                      <TableCell>Person</TableCell>
+                      <TableCell>Group role</TableCell>
+                      <TableCell>Properties</TableCell>
+                      <TableCell align="right">Actions</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  </TableHead>
+                  <TableBody>
+                    {members.map((m) => {
+                      const name = `${m.user.firstName ?? ''} ${m.user.lastName ?? ''}`.trim() || m.user.email;
+                      const removable = m.role !== 'OWNER' || members.filter((x) => x.role === 'OWNER').length > 1;
+                      return (
+                        <TableRow key={m.id} hover>
+                          <TableCell>
+                            {name}
+                            <Typography variant="caption" display="block" color="text.secondary">
+                              {m.user.email}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            <Chip size="small" color={m.role === 'OWNER' ? 'primary' : 'default'} variant={m.role === 'OWNER' ? 'filled' : 'outlined'} label={m.role === 'OWNER' ? 'Owner' : 'Regional manager'} />
+                          </TableCell>
+                          <TableCell>{m.role === 'OWNER' ? 'All' : m.propertyIds.map((id: string) => properties.find((p) => p.id === id)?.name ?? id).join(', ')}</TableCell>
+                          <TableCell align="right">
+                            {removable && (
+                              <Tooltip title="Remove group role">
+                                <IconButton
+                                  size="small"
+                                  aria-label={`Remove the group role of ${name}`}
+                                  onClick={() =>
+                                    setConfirm({
+                                      title: `Remove ${name}'s group role?`,
+                                      message: `${name} keeps their account at their home property but loses access to the Group views and the other properties.`,
+                                      confirmLabel: 'Remove',
+                                      run: () => void act(() => organizationService.removeOrganizationMember(m.user.id), 'Group role removed.')
+                                    })
+                                  }
+                                >
+                                  <DeleteOutlineRounded fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </SectionCard>
           </Stack>
         )}
 
         {tab === 'defaults' && isOwner && (
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-            <Typography variant="h6">Set group defaults</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Take these settings from one property and make them the group defaults. Every property that follows a section gets the change straight away; the others keep their own.
-            </Typography>
-            <Stack spacing={2}>
+          <SectionCard
+            icon={TuneRounded}
+            title="Set group defaults"
+            subtitle="Take these settings from one property and make them the group defaults. Properties that follow a section get the change straight away; the others keep their own."
+          >
+            <Stack spacing={2} sx={{ p: 2.5 }}>
               <TextField select label="Take settings from" value={defaults.from} onChange={(e) => setDefaults({ ...defaults, from: e.target.value })} sx={{ maxWidth: 360 }}>
                 {properties.map((p) => (
                   <MenuItem key={p.id} value={p.id}>
@@ -553,56 +704,89 @@ const OrganizationPage = () => {
                 <Button
                   variant="contained"
                   disabled={!defaults.from || defaults.sections.length === 0}
-                  onClick={() => act(() => organizationService.setDefaults({ fromHotelId: defaults.from, sections: defaults.sections }), 'Group defaults saved and applied.')}
+                  onClick={() =>
+                    setConfirm({
+                      title: 'Apply these group defaults?',
+                      message: `The chosen sections are copied from ${properties.find((p) => p.id === defaults.from)?.name ?? 'that property'} to every property that follows them.`,
+                      confirmLabel: 'Apply',
+                      run: () => void act(() => organizationService.setDefaults({ fromHotelId: defaults.from, sections: defaults.sections }), 'Group defaults saved and applied.')
+                    })
+                  }
                 >
                   Save defaults
                 </Button>
               </Box>
             </Stack>
-          </Paper>
+          </SectionCard>
         )}
 
         {tab === 'billing' && isOwner && subscription && (
-          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Property</TableCell>
-                  <TableCell>Plan</TableCell>
-                  <TableCell align="right">Per month</TableCell>
-                  <TableCell align="right">This {subscription.billingCycle === 'ANNUAL' ? 'year' : 'month'}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {subscription.lines.map((l: any) => (
-                  <TableRow key={l.hotelId}>
-                    <TableCell>{l.property}</TableCell>
-                    <TableCell>
-                      {l.plan?.name ?? '—'}
-                      {l.isCustomPriced && <Chip size="small" label="Custom" sx={{ ml: 1 }} />}
-                    </TableCell>
-                    <TableCell align="right">{naira(l.monthlyPrice)}</TableCell>
-                    <TableCell align="right">{naira(l.periodPrice)}</TableCell>
+          <SectionCard icon={ReceiptLongOutlined} title="Billing" subtitle="One subscription for the group, with a line for each property.">
+            <TableContainer>
+              <Table>
+                <TableHead sx={headSx}>
+                  <TableRow>
+                    <TableCell>Property</TableCell>
+                    <TableCell>Plan</TableCell>
+                    <TableCell align="right">Per month</TableCell>
+                    <TableCell align="right">This {subscription.billingCycle === 'ANNUAL' ? 'year' : 'month'}</TableCell>
                   </TableRow>
-                ))}
-                <TableRow sx={{ '& td': { fontWeight: 700 } }}>
-                  <TableCell colSpan={3}>
-                    Total{subscription.isCustomPriced ? ' (group price agreed with HotelOpX)' : ''}
-                    {subscription.renewsAt && (
-                      <Typography variant="caption" display="block" color="text.secondary">
-                        Renews {new Date(subscription.renewsAt).toLocaleDateString()}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell align="right">{naira(subscription.total)}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {subscription.lines.map((l: any) => (
+                    <TableRow key={l.hotelId} hover>
+                      <TableCell>{l.property}</TableCell>
+                      <TableCell>
+                        {l.plan?.name ?? '—'}
+                        {l.isCustomPriced && <Chip size="small" label="Custom" sx={{ ml: 1 }} />}
+                      </TableCell>
+                      <TableCell align="right">{naira(l.monthlyPrice)}</TableCell>
+                      <TableCell align="right">{naira(l.periodPrice)}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow sx={{ '& td': { fontWeight: 700 } }}>
+                    <TableCell colSpan={3}>
+                      Total{subscription.isCustomPriced ? ' (group price agreed with HotelOpX)' : ''}
+                      {subscription.renewsAt && (
+                        <Typography variant="caption" display="block" color="text.secondary">
+                          Renews {new Date(subscription.renewsAt).toLocaleDateString()}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">{naira(subscription.total)}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </SectionCard>
         )}
 
-        {adding && <AddPropertyDialog open properties={properties} sections={sections} onClose={() => setAdding(false)} onDone={() => act(async () => undefined, 'Property created. Add its GM from Staff.')} />}
+        {adding && <AddPropertyDialog open properties={properties} sections={sections} onClose={() => setAdding(false)} onDone={() => act(async () => undefined, 'Property created. Add its GM from Manage staff.')} />}
         {roster && <MembersDialog property={roster} canAppointAdmin={canAppointAdmin} onClose={() => setRoster(null)} />}
+        {editingInherit && (
+          <InheritDialog
+            property={editingInherit}
+            sections={sections}
+            onClose={() => setEditingInherit(null)}
+            onSave={(inherit: string[]) => {
+              const property = editingInherit;
+              setEditingInherit(null);
+              void act(() => organizationService.updateProperty(property.id, { inherit }), `${property.name} updated.`);
+            }}
+          />
+        )}
+        <ConfirmationDialog
+          open={Boolean(confirm)}
+          title={confirm?.title ?? ''}
+          message={confirm?.message ?? ''}
+          confirmLabel={confirm?.confirmLabel}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            const run = confirm?.run;
+            setConfirm(null);
+            run?.();
+          }}
+        />
       </Container>
     </Layout>
   );
