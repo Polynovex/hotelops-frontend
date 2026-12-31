@@ -112,7 +112,7 @@ const GroupGuestsPage = () => {
                 </TableHead>
                 <TableBody>
                   {guests.map((g) => (
-                    <TableRow key={g.id} hover>
+                    <TableRow key={`${g.kind ?? 'GUEST'}-${g.id}`} hover>
                       <TableCell>
                         <Stack direction="row" spacing={1.5} alignItems="center">
                           <Box
@@ -132,7 +132,13 @@ const GroupGuestsPage = () => {
                           </Box>
                           <Box>
                             <Typography sx={{ fontWeight: 600 }}>{g.name}</Typography>
-                            <Stack direction="row" spacing={0.5}>
+                            <Stack direction="row" spacing={0.5} alignItems="center">
+                              {g.kind === 'PROFILE' && <Chip size="small" variant="outlined" label={({ GROUP: 'Group', TRAVEL_AGENT: 'Travel agent', SOURCE: 'Source', COMPANY: 'Company' } as Record<string, string>)[g.profileType] ?? 'Profile'} />}
+                              {g.kind === 'GUEST' && g.stayCount > 0 && (
+                                <Typography variant="caption" color="text.secondary">
+                                  {g.stayCount} {g.stayCount === 1 ? 'stay' : 'stays'}
+                                </Typography>
+                              )}
                               {g.vipLevel && g.vipLevel !== 'NONE' && <Chip size="small" color="primary" variant="outlined" label={g.vipLevel} />}
                               {g.isBlacklisted && <Chip size="small" color="error" label="Blacklisted" />}
                             </Stack>
