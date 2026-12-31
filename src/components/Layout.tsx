@@ -864,6 +864,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       .filter((link) => matchesPath(link.path))
       .sort((a, b) => b.path.length - a.path.length)[0] || flatLinks[0];
 
+  /**
+   * The one link to highlight: the longest match. A prefix such as
+   * /business/group (Group Overview) otherwise lit up on every page under it.
+   */
+  const isCurrentLink = (path: string) => matchesPath(path) && activeItem?.path === path;
+
   /** Sidebar section headings, as in the design. Order sets the order of sections. */
   const sectionOrder = isSuperAdmin
     ? ['MAIN MENU', 'SALES', 'WEBSITE', 'PLATFORM', 'SETTINGS']
@@ -1017,7 +1023,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           flyoutGroup.children.map((child) => (
             <MenuItem
               key={child.label}
-              selected={matchesPath(child.path)}
+              selected={isCurrentLink(child.path)}
               onClick={() => {
                 setFlyout(null);
                 navigate(child.path);
@@ -1112,7 +1118,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               <Collapse in={open} timeout="auto" unmountOnExit>
                 <List disablePadding sx={{ mb: 0.75, ml: 2.25, pl: 1, borderLeft: `1px solid ${sidebar.overlayBorder}` }}>
                   {item.children.map((child) => {
-                    const isActive = matchesPath(child.path);
+                    const isActive = isCurrentLink(child.path);
                     return (
                       <ListItemButton
                         key={child.label}

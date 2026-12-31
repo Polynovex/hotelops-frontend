@@ -52,6 +52,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Layout from '../../../components/Layout';
 import { organizationService } from '../../../services/organization.service';
 import { naira } from './GroupFilters';
+import { headSx, SectionCard } from './GroupUi';
 
 const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'BUSINESS_ADMIN', label: 'Property manager (GM)' },
@@ -90,7 +91,8 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Somet
 
 /* ─── Add property ─────────────────────────────────────────────────────── */
 const AddPropertyDialog = ({ open, onClose, properties, sections, onDone }: any) => {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', copyFromHotelId: properties[0]?.id ?? '' });
+  // The group's email by default: a branch may share it, and most groups use one inbox.
+  const [form, setForm] = useState({ name: '', email: properties[0]?.email ?? '', phone: properties[0]?.phone ?? '', address: '', copyFromHotelId: properties[0]?.id ?? '' });
   const [copy, setCopy] = useState({ roomTypes: true, ratePlans: true, menu: true, chartOfAccounts: true });
   const [inherit, setInherit] = useState<string[]>(sections);
   const [busy, setBusy] = useState(false);
@@ -124,7 +126,7 @@ const AddPropertyDialog = ({ open, onClose, properties, sections, onDone }: any)
         <Stack spacing={2} sx={{ mt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField label="Property name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <TextField label="Property email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} helperText="Used for this property's guest emails" />
+          <TextField label="Property email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} helperText="Shown on this property's guest emails, receipts and invoices. It can be the same as your main property's email." />
           <TextField label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <TextField label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
           <TextField
@@ -363,29 +365,6 @@ const InheritDialog = ({ property, sections, onClose, onSave }: any) => {
     </Dialog>
   );
 };
-
-/** A card in the style of the other settings pages: icon, title, one line of help. */
-const SectionCard = ({ icon: Icon, title, subtitle, action, children }: any) => (
-  <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ p: 2.5, borderBottom: 1, borderColor: 'divider' }}>
-      <Stack direction="row" spacing={1.5} alignItems="center">
-        <Icon color="primary" />
-        <Box>
-          <Typography variant="h6" fontWeight={700}>
-            {title}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {subtitle}
-          </Typography>
-        </Box>
-      </Stack>
-      {action}
-    </Stack>
-    {children}
-  </Paper>
-);
-
-const headSx = { '& th': { bgcolor: 'action.hover', fontWeight: 600, color: 'text.secondary' } };
 
 type Confirm = { title: string; message: string; confirmLabel: string; run: () => void };
 

@@ -1,9 +1,21 @@
-import { Alert, Box, Card, CardContent, CircularProgress, Container, Grid, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import Layout from '../../../components/Layout';
+import HotelOutlined from '@mui/icons-material/HotelOutlined';
+import SellOutlined from '@mui/icons-material/SellOutlined';
+import QueryStatsOutlined from '@mui/icons-material/QueryStatsOutlined';
+import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
+import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined';
+import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
+import PersonOutline from '@mui/icons-material/PersonOutline';
+import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
+import BarChartRounded from '@mui/icons-material/BarChartRounded';
+import TableChartOutlined from '@mui/icons-material/TableChartOutlined';
+import LogoLoader from '../../../components/LogoLoader';
+import { MetricCard, MetricGrid } from '../../../components/dashboard';
 import { organizationService } from '../../../services/organization.service';
 import GroupFilters, { naira, useGroupFilter } from './GroupFilters';
+import { axisTick, EmptyNote, gridStroke, GroupShell, headSx, PropertyName, SectionCard, SERIES, totalSx } from './GroupUi';
 
 const departmentLabel: Record<string, string> = {
   ROOMS: 'Room revenue',
@@ -13,21 +25,7 @@ const departmentLabel: Record<string, string> = {
   OTHER: 'Other'
 };
 
-const Kpi = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-  <Card variant="outlined" sx={{ borderRadius: 2, height: '100%' }}>
-    <CardContent>
-      <Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary' }}>{label}</Typography>
-      <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, mt: 1 }}>
-        {value}
-      </Typography>
-      {hint && (
-        <Typography variant="caption" color="text.secondary">
-          {hint}
-        </Typography>
-      )}
-    </CardContent>
-  </Card>
-);
+const compact = (v: number) => (Math.abs(v) >= 1_000_000 ? `₦${(v / 1_000_000).toFixed(1)}m` : `₦${Math.round(v / 1000)}k`);
 
 /** The owner's and regional managers' consolidated view, with properties side by side. */
 const GroupDashboardPage = () => {
@@ -43,76 +41,54 @@ const GroupDashboardPage = () => {
   const chart = rows.map((r) => ({ name: r.name, Revenue: r.totalRevenue, Payments: r.paymentsReceived, Expenses: r.expenses }));
 
   return (
-    <Layout>
-      <Container maxWidth="xl" sx={{ py: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          {data?.organization || 'Group'} overview
-        </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
-          All your properties together, and side by side.
-        </Typography>
-        <GroupFilters value={filter} onChange={setFilter} />
-        {error && <Alert severity="error">{(error as Error).message}</Alert>}
-        {isLoading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress />
-          </Box>
-        )}
-        {combined && (
-          <>
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Occupancy" value={`${combined.occupancyRate}%`} hint={`${combined.roomNightsSold} of ${combined.roomNightsAvailable} room nights`} />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="ADR" value={naira(combined.adr)} hint="Average daily rate" />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="RevPAR" value={naira(combined.revpar)} hint="Revenue per available room" />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Revenue" value={naira(combined.totalRevenue)} hint={`${combined.properties} properties · ${combined.rooms} rooms`} />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Payments received" value={naira(combined.paymentsReceived)} />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Expenses" value={naira(combined.expenses)} />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Owed by guests" value={naira(combined.guestBalances)} />
-              </Grid>
-              <Grid item xs={6} md={3}>
-                <Kpi label="Owed to suppliers" value={naira(combined.supplierBalances)} />
-              </Grid>
-            </Grid>
+    <GroupShell title="Group overview" subtitle={`${data?.organization ? `${data.organization}: ` : ''}all your properties together, and side by side.`}>
+      <GroupFilters value={filter} onChange={setFilter} />
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {(error as Error).message}
+        </Alert>
+      )}
+      {isLoading && <LogoLoader inline minHeight={200} label="Loading group figures" />}
+      {combined && (
+        <Stack spacing={3}>
+          <MetricGrid>
+            <MetricCard label="Occupancy" value={`${combined.occupancyRate}%`} caption={`${combined.roomNightsSold} of ${combined.roomNightsAvailable} room nights`} icon={HotelOutlined} tone="primary" />
+            <MetricCard label="ADR" value={naira(combined.adr)} caption="Average daily rate" icon={SellOutlined} />
+            <MetricCard label="RevPAR" value={naira(combined.revpar)} caption="Revenue per available room" icon={QueryStatsOutlined} />
+            <MetricCard label="Revenue" value={naira(combined.totalRevenue)} caption={`${combined.properties} properties · ${combined.rooms} rooms`} icon={AccountBalanceWalletOutlined} />
+          </MetricGrid>
+          <MetricGrid>
+            <MetricCard label="Payments received" value={naira(combined.paymentsReceived)} icon={PaymentsOutlined} />
+            <MetricCard label="Expenses" value={naira(combined.expenses)} icon={ReceiptLongOutlined} />
+            <MetricCard label="Owed by guests" value={naira(combined.guestBalances)} icon={PersonOutline} tone={combined.guestBalances > 0 ? 'attention' : 'neutral'} />
+            <MetricCard label="Owed to suppliers" value={naira(combined.supplierBalances)} icon={LocalShippingOutlined} />
+          </MetricGrid>
 
-            <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 2 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>
-                Revenue, payments and expenses by property
-              </Typography>
-              <Box sx={{ height: 300 }}>
+          <SectionCard icon={BarChartRounded} title="By property" subtitle="Revenue, payments received and expenses for the period. Hover a bar for the figure.">
+            {chart.every((c) => !c.Revenue && !c.Payments && !c.Expenses) ? (
+              <EmptyNote icon={BarChartRounded} title="Nothing to show for this period" hint="Pick a wider date range or more properties." />
+            ) : (
+              <Box sx={{ height: 320, p: 2 }}>
                 <ResponsiveContainer>
-                  <BarChart data={chart}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" />
-                    <YAxis tickFormatter={(v) => `₦${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip formatter={(v: number) => naira(v)} />
-                    <Legend />
-                    <Bar dataKey="Revenue" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Payments" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Expenses" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <BarChart data={chart} barGap={2} barCategoryGap="28%">
+                    <CartesianGrid stroke={gridStroke} vertical={false} />
+                    <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={compact} tick={axisTick} axisLine={false} tickLine={false} width={64} />
+                    <Tooltip formatter={(v: number) => naira(v)} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />
+                    <Bar dataKey="Revenue" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar dataKey="Payments" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar dataKey="Expenses" fill={SERIES[2]} radius={[4, 4, 0, 0]} maxBarSize={36} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
-            </Paper>
+            )}
+          </SectionCard>
 
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              Side by side
-            </Typography>
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+          <SectionCard icon={TableChartOutlined} title="Side by side" subtitle="Each property's figures for the period, with the group total.">
+            <TableContainer>
               <Table size="small">
-                <TableHead>
+                <TableHead sx={headSx}>
                   <TableRow>
                     <TableCell>Property</TableCell>
                     <TableCell align="right">Rooms</TableCell>
@@ -132,7 +108,9 @@ const GroupDashboardPage = () => {
                 <TableBody>
                   {rows.map((r) => (
                     <TableRow key={r.hotelId} hover>
-                      <TableCell sx={{ fontWeight: 600 }}>{r.name}</TableCell>
+                      <TableCell>
+                        <PropertyName name={r.name} />
+                      </TableCell>
                       <TableCell align="right">{r.rooms}</TableCell>
                       <TableCell align="right">{r.occupancyRate}%</TableCell>
                       <TableCell align="right">{naira(r.adr)}</TableCell>
@@ -149,7 +127,7 @@ const GroupDashboardPage = () => {
                       <TableCell align="right">{naira(r.supplierBalances)}</TableCell>
                     </TableRow>
                   ))}
-                  <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2 } }}>
+                  <TableRow sx={totalSx}>
                     <TableCell>All properties</TableCell>
                     <TableCell align="right">{combined.rooms}</TableCell>
                     <TableCell align="right">{combined.occupancyRate}%</TableCell>
@@ -167,10 +145,10 @@ const GroupDashboardPage = () => {
                 </TableBody>
               </Table>
             </TableContainer>
-          </>
-        )}
-      </Container>
-    </Layout>
+          </SectionCard>
+        </Stack>
+      )}
+    </GroupShell>
   );
 };
 
