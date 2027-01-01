@@ -79,13 +79,6 @@ export const paymentsApi = {
     (await api.get('/finance/payment-records/book', { params: { status } })).data as { records: PaymentRecord[]; total: number },
   downloadBook: (status: 'APPROVED' | 'PAID' | 'ALL', format: 'csv' | 'pdf') =>
     download(`/finance/payment-records/book?status=${status}&format=${format}`, `payment-book-${new Date().toISOString().slice(0, 10)}.${format}`),
-  /** Opens the PDF in a new tab for printing. */
-  printBook: async (status: 'APPROVED' | 'PAID' | 'ALL') => {
-    const response = await api.get(`/finance/payment-records/book?status=${status}&format=pdf`, { responseType: 'blob' });
-    const url = URL.createObjectURL(response.data as Blob);
-    const tab = window.open(url, '_blank');
-    if (tab) tab.addEventListener('load', () => tab.print());
-  }
 };
 
 export const STATUS_LABEL: Record<PaymentStatus, string> = {

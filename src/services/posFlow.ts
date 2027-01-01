@@ -53,6 +53,41 @@ export interface OrderLine {
   addOnUnitPrice?: number;
 }
 
+/**
+ * Where an order's lines go when it is confirmed. The server tags each line
+ * with prep KITCHEN, BAR or NONE (services like spa, gym, pool, laundry and
+ * salon need no preparation). Older lines without a tag count as kitchen
+ * when they carry a station.
+ */
+export function orderPrep(items: unknown): { kitchen: boolean; bar: boolean } {
+  const lines = Array.isArray(items) ? (items as Array<Record<string, unknown>>) : [];
+  let kitchen = false;
+  let bar = false;
+  for (const line of lines) {
+    const prep = typeof line?.prep === 'string' ? line.prep : line?.kitchenStation ? 'KITCHEN' : 'NONE';
+    if (prep === 'KITCHEN') kitchen = true;
+    if (prep === 'BAR') bar = true;
+  }
+  return { kitchen, bar };
+}
+
+/** The button text for confirming an open order. */
+export function sendActionLabel(items: unknown, isQrOrder = false): string {
+  const { kitchen, bar } = orderPrep(items);
+  const action = kitchen && bar ? 'send to kitchen & bar' : bar ? 'send to bar' : kitchen ? 'send to kitchen' : null;
+  if (!action) return isQrOrder ? 'Accept order' : 'Confirm order';
+  return isQrOrder ? `Accept & ${action}` : action.charAt(0).toUpperCase() + action.slice(1);
+}
+
+/** The success message after confirming an order. */
+export function sentMessage(orderNumber: string, items: unknown): string {
+  const { kitchen, bar } = orderPrep(items);
+  if (kitchen && bar) return `${orderNumber} sent to the kitchen and bar`;
+  if (bar) return `${orderNumber} sent to the bar`;
+  if (kitchen) return `${orderNumber} sent to the kitchen`;
+  return `${orderNumber} confirmed and ready`;
+}
+
 export type OrderStatus = 'OPEN' | 'SENT_TO_KITCHEN' | 'READY' | 'COMPLETED' | 'VOIDED';
 
 export interface PosOrderRow {

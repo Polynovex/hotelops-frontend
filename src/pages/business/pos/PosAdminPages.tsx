@@ -44,7 +44,11 @@ const OUTLET_TYPES = [
   { value: 'BANQUET', label: 'Banquet' },
   { value: 'CAFE', label: 'Café' },
   { value: 'POOLSIDE', label: 'Poolside' },
-  { value: 'SPA', label: 'Spa' }
+  { value: 'SPA', label: 'Spa' },
+  { value: 'GYM', label: 'Gym' },
+  { value: 'SWIMMING_POOL', label: 'Swimming pool' },
+  { value: 'LAUNDRY', label: 'Laundry' },
+  { value: 'SALON', label: 'Salon / Barber' }
 ];
 
 /** The Banquet outlet comes with Events & Banquet and is set up automatically. */
