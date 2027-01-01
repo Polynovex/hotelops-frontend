@@ -30,6 +30,7 @@ import {
   Typography
 } from '@mui/material';
 import Layout from '../../../components/Layout';
+import ServerPdfPreview from '../../../components/documents/ServerPdfPreview';
 import { formatNaira } from '../../../services/hr.service';
 import {
   apiError,
@@ -86,6 +87,8 @@ const PaymentsPage = () => {
   const [tab, setTab] = useState<TabKey>('PENDING_APPROVAL');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [bookPreview, setBookPreview] = useState(false);
+  const [bookStatus, setBookStatus] = useState<'APPROVED' | 'PAID' | 'ALL'>('APPROVED');
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -176,7 +179,7 @@ const PaymentsPage = () => {
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {can?.book && (
               <>
-                <Button variant="outlined" disabled={busy} onClick={() => paymentsApi.printBook('APPROVED').catch((err) => setMessage({ type: 'error', text: apiError(err, 'Could not open the payment book.') }))}>
+                <Button variant="outlined" disabled={busy} onClick={() => setBookPreview(true)}>
                   Print payment book
                 </Button>
                 <Button variant="outlined" disabled={busy} onClick={() => paymentsApi.downloadBook('APPROVED', 'pdf')}>PDF</Button>
@@ -396,6 +399,26 @@ const PaymentsPage = () => {
             >
               {reasonFor?.action === 'reject' ? 'Reject' : 'Void'}
             </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Payment book: preview the PDF first, then print or download it. */}
+        <Dialog open={bookPreview} onClose={() => setBookPreview(false)} fullWidth maxWidth="lg">
+          <DialogTitle>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} flexWrap="wrap" useFlexGap>
+              <span>Payment book</span>
+              <Tabs value={bookStatus} onChange={(_e, value) => setBookStatus(value)}>
+                <Tab value="APPROVED" label="To pay" />
+                <Tab value="PAID" label="Paid" />
+                <Tab value="ALL" label="All" />
+              </Tabs>
+            </Stack>
+          </DialogTitle>
+          <DialogContent dividers sx={{ p: 0 }}>
+            {bookPreview && <ServerPdfPreview path={`/finance/payment-records/book?status=${bookStatus}&format=pdf`} version={bookStatus} height="70vh" />}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setBookPreview(false)}>Close</Button>
           </DialogActions>
         </Dialog>
       </Container>

@@ -28,6 +28,7 @@ import {
 } from '@mui/material';
 import { format } from 'date-fns';
 import { useSnackbar } from 'notistack';
+import { sendActionLabel, sentMessage } from '../services/posFlow';
 import Layout from '../components/Layout';
 import LogoLoader from '../components/LogoLoader';
 import { Outlet, posService, PosOrder } from '../services/api';
@@ -174,7 +175,7 @@ const PosPage: React.FC = () => {
     try {
       const updated = await posService.sendToKds(orderId);
       updateOrderLocally(updated);
-      enqueueSnackbar('Order sent to KDS', { variant: 'success' });
+      enqueueSnackbar(sentMessage((updated as { orderNumber?: string } | undefined)?.orderNumber ?? 'Order', (updated as { items?: unknown } | undefined)?.items), { variant: 'success' });
       await loadData();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to send to KDS';
@@ -334,7 +335,7 @@ const PosPage: React.FC = () => {
                       <RowActionsMenu
                         subject={order.orderNumber ?? order.id}
                         actions={[
-                          { key: 'kds', label: 'Send to kitchen', hidden: order.orderStatus !== 'OPEN', onClick: () => void handleSendToKds(order.id) },
+                          { key: 'kds', label: sendActionLabel((order as { items?: unknown }).items), hidden: order.orderStatus !== 'OPEN', onClick: () => void handleSendToKds(order.id) },
                           { key: 'complete', label: 'Complete', hidden: order.orderStatus !== 'SENT_TO_KITCHEN', onClick: () => void handleCompleteOrder(order.id) },
                           { key: 'void', label: 'Void', destructive: true, hidden: order.orderStatus === 'VOIDED' || order.orderStatus === 'COMPLETED', onClick: () => void handleVoidOrder(order.id) }
                         ]}

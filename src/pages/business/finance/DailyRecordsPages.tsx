@@ -143,12 +143,9 @@ function RecordPanel({
     return (
       <Stack spacing={2}>
         <Typography variant="h6" fontWeight={800}>
-          {editingExisting ? (isOwner ? 'Edit record' : record?.status === 'REJECTED' ? 'Correct and resubmit' : 'Request an edit') : 'New daily record'} · {date}
+          {editingExisting ? 'Correct and resubmit' : 'New daily record'} · {date}
         </Typography>
         {error && <Alert severity="error">{error}</Alert>}
-        {editingExisting && !isOwner && record?.status === 'APPROVED' && (
-          <Alert severity="info">The approved figures keep showing in every report until the Business Admin approves this edit.</Alert>
-        )}
         <DailyRecordForm value={draft} onChange={setDraft} meta={meta} />
         {needsReason && <TextField label="Reason for the change" value={reason} onChange={(event) => setReason(event.target.value)} required />}
         <Stack direction="row" spacing={1}>
@@ -204,7 +201,7 @@ function RecordPanel({
       <Tabs value={tab} onChange={(_event, value) => setTab(value)}>
         <Tab value="figures" label="Approved" disabled={!record.data} />
         <Tab value="proposed" label={record.status === 'REJECTED' ? 'Rejected' : 'Proposed'} disabled={!record.pendingData} />
-        <Tab value="history" label="Edit history" />
+        <Tab value="history" label="History" />
       </Tabs>
       {tab === 'figures' && record.data && <DailyRecordForm value={record.data} onChange={() => undefined} meta={meta} readOnly />}
       {tab === 'proposed' && record.pendingData && <DailyRecordForm value={record.pendingData} onChange={() => undefined} meta={meta} readOnly />}
@@ -215,9 +212,15 @@ function RecordPanel({
           <Typography fontWeight={800} sx={{ mb: 1 }}>Decision</Typography>
           <TextField fullWidth multiline minRows={2} label="Note (required to reject)" value={note} onChange={(event) => setNote(event.target.value)} sx={{ mb: 1.5 }} />
           <Stack direction="row" spacing={1}>
-            <Button variant="contained" color="success" disabled={busy} onClick={() => void run(() => dailyRecords.approve(record.id, note.trim() || undefined), record.status === 'EDIT_REQUESTED' ? 'Edit approved — reports updated' : 'Record approved')}>
-              Approve
-            </Button>
+            {record.status === 'EDIT_REQUESTED' ? (
+              <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center' }}>
+                Recorded figures can no longer be changed. Reject this request to keep them.
+              </Typography>
+            ) : (
+              <Button variant="contained" color="success" disabled={busy} onClick={() => void run(() => dailyRecords.approve(record.id, note.trim() || undefined), 'Record approved')}>
+                Approve
+              </Button>
+            )}
             <Button variant="outlined" color="error" disabled={busy || !note.trim()} onClick={() => void run(() => dailyRecords.reject(record.id, note.trim()), 'Rejected')}>
               Reject
             </Button>
@@ -225,12 +228,15 @@ function RecordPanel({
         </Paper>
       )}
 
-      {mode === 'entry' && !awaiting && (
+      {mode === 'entry' && record.status === 'REJECTED' && (
         <Box>
-          <Button variant="outlined" onClick={() => setDraft(structuredClone((record.status === 'REJECTED' ? record.pendingData : record.data) ?? emptyRecord()))}>
-            {record.status === 'REJECTED' ? 'Correct and resubmit' : isOwner ? 'Edit' : 'Request edit'}
+          <Button variant="outlined" onClick={() => setDraft(structuredClone(record.pendingData ?? emptyRecord()))}>
+            Correct and resubmit
           </Button>
         </Box>
+      )}
+      {mode === 'entry' && record.status === 'APPROVED' && (
+        <Alert severity="info">This day is recorded and locked. Recorded figures cannot be edited, to keep the books tamper-proof.</Alert>
       )}
       {mode === 'entry' && awaiting && <Alert severity="info">Waiting for the Business Admin. It cannot be changed until they decide.</Alert>}
     </Stack>

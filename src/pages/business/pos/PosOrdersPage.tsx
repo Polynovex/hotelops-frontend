@@ -28,7 +28,7 @@ import Layout from '../../../components/Layout';
 import LogoLoader from '../../../components/LogoLoader';
 import DataTable from '../../../components/common/DataTable';
 import { posService } from '../../../services/api';
-import { formatNaira, posFlow, type Outlet, type PosOrderRow } from '../../../services/posFlow';
+import { formatNaira, posFlow, sendActionLabel, sentMessage, type Outlet, type PosOrderRow } from '../../../services/posFlow';
 import DiscountModal, { DiscountModalItem } from '../../../components/modals/DiscountModal';
 import { NewOrderDialog } from '../../../components/pos/NewOrderDialog';
 import { TakePaymentDialog } from '../../../components/pos/TakePaymentDialog';
@@ -166,7 +166,7 @@ const PosOrdersPage = () => {
     setSaving(true);
     try {
       await posFlow.sendToKitchen(order.id, force);
-      enqueueSnackbar(`${order.orderNumber} sent to the kitchen`, { variant: 'success' });
+      enqueueSnackbar(sentMessage(order.orderNumber, order.items), { variant: 'success' });
       setStationBlock(null);
       await load();
     } catch (err) {
@@ -318,7 +318,7 @@ const PosOrdersPage = () => {
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     {primary === 'kitchen' && (
                       <Button size="small" variant="contained" onClick={() => void sendToKitchen(order)} disabled={saving}>
-                        {order.isQrOrder ? 'Accept & send to kitchen' : 'Send to kitchen'}
+                        {sendActionLabel(order.items, order.isQrOrder)}
                       </Button>
                     )}
                     {primary === 'pay' && (
