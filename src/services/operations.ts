@@ -35,8 +35,17 @@ const safeParse = <T>(raw: string | null, fallback: T): T => {
   }
 };
 
-const getStore = <T>(key: string, fallback: T): T => safeParse<T>(localStorage.getItem(key), fallback);
-const setStore = <T>(key: string, value: T) => localStorage.setItem(key, JSON.stringify(value));
+/**
+ * Browser-kept data belongs to the property you are working at: the key
+ * carries the active hotel, so switching property (or signing in to another
+ * business on the same device) never shows the previous one's data.
+ */
+const scopedKey = (key: string) => {
+  const hotelId = useAuthStore.getState().user?.hotelId;
+  return hotelId && !isDemoMode() ? `${key}:${hotelId}` : key;
+};
+const getStore = <T>(key: string, fallback: T): T => safeParse<T>(localStorage.getItem(scopedKey(key)), fallback);
+const setStore = <T>(key: string, value: T) => localStorage.setItem(scopedKey(key), JSON.stringify(value));
 
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -150,6 +159,14 @@ const defaultProfileStore: ProfileStore = {
 
 const readProfileStore = (): ProfileStore => getStore<ProfileStore>(PROFILE_KEY, defaultProfileStore);
 const writeProfileStore = (store: ProfileStore) => setStore(PROFILE_KEY, store);
+/** Older builds kept profiles (seeded with demo ones) in the browser for every account. */
+const clearLegacyProfileCache = () => {
+  try {
+    localStorage.removeItem(PROFILE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+};
 
 export interface ProfileQuery {
   type?: ProfileCategory | 'ALL';
@@ -221,32 +238,24 @@ const mapApiProfile = (raw: Record<string, unknown>): ProfileRecord => {
 
 export const profileOpsService = {
   async listProfiles(query: ProfileQuery = {}): Promise<ProfileRecord[]> {
-    const store = readProfileStore();
-    let records: ProfileRecord[] = [...store.profiles];
-
-    try {
-      if (!isDemoMode()) {
-        const response = await api.get('/profiles', {
-          params: {
-            ...(query.query ? { q: query.query } : {}),
-            ...(query.type && query.type !== 'ALL' ? { type: query.type } : {})
-          }
-        });
-
-        const payload = response.data as { profiles?: Record<string, unknown>[] };
-        const apiRows = Array.isArray(payload?.profiles)
-          ? payload.profiles.map(mapApiProfile)
-          : toArray<Record<string, unknown>>(response.data).map(mapApiProfile);
-
-        if (apiRows.length > 0) {
-          const localsById = new Map(store.profiles.map((profile) => [profile.id, profile]));
-          records = apiRows.map((profile) => localsById.get(profile.id) || profile);
-          const localOnly = store.profiles.filter((profile) => !records.find((item) => item.id === profile.id));
-          records = [...records, ...localOnly];
+    let records: ProfileRecord[];
+    if (isDemoMode()) {
+      records = [...readProfileStore().profiles];
+    } else {
+      // Profiles belong to the property you are working at; the server scopes
+      // them. Nothing is kept in or read from the browser for real accounts,
+      // so one property's (or a demo's) profiles never show at another.
+      clearLegacyProfileCache();
+      const response = await api.get('/profiles', {
+        params: {
+          ...(query.query ? { q: query.query } : {}),
+          ...(query.type && query.type !== 'ALL' ? { type: query.type } : {})
         }
-      }
-    } catch (_error) {
-      // Fallback to local cache when backend is unavailable.
+      });
+      const payload = response.data as { profiles?: Record<string, unknown>[] };
+      records = Array.isArray(payload?.profiles)
+        ? payload.profiles.map(mapApiProfile)
+        : toArray<Record<string, unknown>>(response.data).map(mapApiProfile);
     }
 
     if (query.type && query.type !== 'ALL') {
@@ -274,39 +283,35 @@ export const profileOpsService = {
     const now = new Date().toISOString();
 
     if (!isDemoMode()) {
-      try {
-        const [firstName, ...lastNameParts] = payload.name.trim().split(' ');
-        const endpointByType: Record<ProfileCategory, string> = {
-          INDIVIDUAL: '/profiles/individual',
-          COMPANY: '/profiles/company',
-          TRAVEL_AGENT: '/profiles/travel-agent',
-          SOURCE: '/profiles/source',
-          GROUP: '/profiles/group'
-        };
+      const [firstName, ...lastNameParts] = payload.name.trim().split(' ');
+      const endpointByType: Record<ProfileCategory, string> = {
+        INDIVIDUAL: '/profiles/individual',
+        COMPANY: '/profiles/company',
+        TRAVEL_AGENT: '/profiles/travel-agent',
+        SOURCE: '/profiles/source',
+        GROUP: '/profiles/group'
+      };
 
-        const body =
-          payload.type === 'INDIVIDUAL'
-            ? {
-                firstName: firstName || 'Guest',
-                lastName: lastNameParts.join(' ') || 'Profile',
-                email: payload.email,
-                phone: payload.phone,
-                ...(payload.metadata || {})
-              }
-            : {
-                name: payload.name,
-                email: payload.email,
-                phone: payload.phone,
-                ...(payload.metadata || {})
-              };
+      const body =
+        payload.type === 'INDIVIDUAL'
+          ? {
+              firstName: firstName || 'Guest',
+              lastName: lastNameParts.join(' ') || 'Profile',
+              email: payload.email,
+              phone: payload.phone,
+              ...(payload.metadata || {})
+            }
+          : {
+              name: payload.name,
+              email: payload.email,
+              phone: payload.phone,
+              ...(payload.metadata || {})
+            };
 
-        const response = await api.post(endpointByType[payload.type], body);
-        const profile = mapApiProfile(response.data as Record<string, unknown>);
-        pushAudit({ action: 'CREATE', entity: 'PROFILE', entityId: profile.id, details: { type: payload.type } });
-        return profile;
-      } catch (_error) {
-        // Fall back to local create flow.
-      }
+      const response = await api.post(endpointByType[payload.type], body);
+      const profile = mapApiProfile(response.data as Record<string, unknown>);
+      pushAudit({ action: 'CREATE', entity: 'PROFILE', entityId: profile.id, details: { type: payload.type } });
+      return profile;
     }
 
     const store = readProfileStore();
@@ -330,32 +335,26 @@ export const profileOpsService = {
   },
 
   async getProfile(profileId: string): Promise<ProfileRecord | null> {
-    try {
+    if (!isDemoMode()) {
       const response = await api.get(`/profiles/${profileId}`);
       return mapApiProfile(response.data as Record<string, unknown>);
-    } catch (_error) {
-      const store = readProfileStore();
-      return store.profiles.find((profile) => profile.id === profileId) || null;
     }
+    return readProfileStore().profiles.find((profile) => profile.id === profileId) || null;
   },
 
   async updateProfile(profileId: string, updates: Partial<ProfileRecord>): Promise<ProfileRecord | null> {
     if (!isDemoMode()) {
-      try {
-        const [firstName, ...lastNameParts] = String(updates.name || '').trim().split(' ');
-        const response = await api.put(`/profiles/${profileId}`, {
-          ...(updates.name ? { name: updates.name } : {}),
-          ...(updates.name ? { firstName: firstName || undefined, lastName: lastNameParts.join(' ') || undefined } : {}),
-          ...(updates.email !== undefined ? { email: updates.email } : {}),
-          ...(updates.phone !== undefined ? { phone: updates.phone } : {}),
-          ...(updates.metadata || {})
-        });
-        const profile = mapApiProfile(response.data as Record<string, unknown>);
-        pushAudit({ action: 'UPDATE', entity: 'PROFILE', entityId: profileId, details: updates });
-        return profile;
-      } catch (_error) {
-        // Fall back to local cache update.
-      }
+      const [firstName, ...lastNameParts] = String(updates.name || '').trim().split(' ');
+      const response = await api.put(`/profiles/${profileId}`, {
+        ...(updates.name ? { name: updates.name } : {}),
+        ...(updates.name ? { firstName: firstName || undefined, lastName: lastNameParts.join(' ') || undefined } : {}),
+        ...(updates.email !== undefined ? { email: updates.email } : {}),
+        ...(updates.phone !== undefined ? { phone: updates.phone } : {}),
+        ...(updates.metadata || {})
+      });
+      const profile = mapApiProfile(response.data as Record<string, unknown>);
+      pushAudit({ action: 'UPDATE', entity: 'PROFILE', entityId: profileId, details: updates });
+      return profile;
     }
 
     const store = readProfileStore();
@@ -378,13 +377,9 @@ export const profileOpsService = {
 
   async blacklistProfile(profileId: string, reason: string): Promise<void> {
     if (!isDemoMode()) {
-      try {
-        await api.post(`/profiles/${profileId}/blacklist`, { reason });
-        pushAudit({ action: 'BLACKLIST', entity: 'PROFILE', entityId: profileId, details: { reason } });
-        return;
-      } catch (_error) {
-        // Fall back to local cache update.
-      }
+      await api.post(`/profiles/${profileId}/blacklist`, { reason });
+      pushAudit({ action: 'BLACKLIST', entity: 'PROFILE', entityId: profileId, details: { reason } });
+      return;
     }
 
     await this.updateProfile(profileId, {
@@ -395,13 +390,9 @@ export const profileOpsService = {
 
   async mergeProfiles(sourceId: string, targetId: string): Promise<void> {
     if (!isDemoMode()) {
-      try {
-        await api.post(`/profiles/${sourceId}/merge/${targetId}`);
-        pushAudit({ action: 'MERGE', entity: 'PROFILE', entityId: targetId, details: { sourceId } });
-        return;
-      } catch (_error) {
-        // Fall back to local merge behavior.
-      }
+      await api.post(`/profiles/${sourceId}/merge/${targetId}`);
+      pushAudit({ action: 'MERGE', entity: 'PROFILE', entityId: targetId, details: { sourceId } });
+      return;
     }
 
     const store = readProfileStore();
@@ -437,20 +428,16 @@ export const profileOpsService = {
 
   async listNotes(profileId: string): Promise<ProfileNoteRecord[]> {
     if (!isDemoMode()) {
-      try {
-        const response = await api.get(`/profiles/${profileId}/notes`);
-        const rows = toArray<Record<string, unknown>>(response.data).map((row) => ({
-          id: String(row.id || makeId('note')),
-          profileId,
-          type: ((row.type as ProfileNoteRecord['type']) || 'GENERAL'),
-          title: String(row.title || row.subject || row.note || 'Note'),
-          content: String(row.content || row.note || ''),
-          createdAt: String(row.createdAt || new Date().toISOString())
-        }));
-        return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      } catch (_error) {
-        // Fall back to local notes.
-      }
+      const response = await api.get(`/profiles/${profileId}/notes`);
+      const rows = toArray<Record<string, unknown>>(response.data).map((row) => ({
+        id: String(row.id || makeId('note')),
+        profileId,
+        type: ((row.type as ProfileNoteRecord['type']) || 'GENERAL'),
+        title: String(row.title || row.subject || row.note || 'Note'),
+        content: String(row.content || row.note || ''),
+        createdAt: String(row.createdAt || new Date().toISOString())
+      }));
+      return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
 
     const store = readProfileStore();
@@ -462,22 +449,18 @@ export const profileOpsService = {
     payload: Omit<ProfileNoteRecord, 'id' | 'profileId' | 'createdAt'>
   ): Promise<ProfileNoteRecord> {
     if (!isDemoMode()) {
-      try {
-        const response = await api.post(`/profiles/${profileId}/notes`, payload);
-        const row = response.data as Record<string, unknown>;
-        const note: ProfileNoteRecord = {
-          id: String(row.id || makeId('note')),
-          profileId,
-          type: ((row.type as ProfileNoteRecord['type']) || payload.type),
-          title: String(row.title || payload.title),
-          content: String(row.content || payload.content),
-          createdAt: String(row.createdAt || new Date().toISOString())
-        };
-        pushAudit({ action: 'CREATE', entity: 'PROFILE_NOTE', entityId: note.id, details: { profileId, type: note.type } });
-        return note;
-      } catch (_error) {
-        // Fall back to local note creation.
-      }
+      const response = await api.post(`/profiles/${profileId}/notes`, payload);
+      const row = response.data as Record<string, unknown>;
+      const note: ProfileNoteRecord = {
+        id: String(row.id || makeId('note')),
+        profileId,
+        type: ((row.type as ProfileNoteRecord['type']) || payload.type),
+        title: String(row.title || payload.title),
+        content: String(row.content || payload.content),
+        createdAt: String(row.createdAt || new Date().toISOString())
+      };
+      pushAudit({ action: 'CREATE', entity: 'PROFILE_NOTE', entityId: note.id, details: { profileId, type: note.type } });
+      return note;
     }
 
     const store = readProfileStore();
@@ -495,20 +478,16 @@ export const profileOpsService = {
 
   async listDocuments(profileId: string): Promise<ProfileDocumentRecord[]> {
     if (!isDemoMode()) {
-      try {
-        const response = await api.get(`/profiles/${profileId}/documents`);
-        const rows = toArray<Record<string, unknown>>(response.data).map((row) => ({
-          id: String(row.id || makeId('doc')),
-          profileId,
-          fileName: String(row.fileName || row.name || 'Document'),
-          fileType: String(row.fileType || row.mimeType || 'application/octet-stream'),
-          fileSize: Number(row.fileSize || 0),
-          uploadedAt: String(row.uploadedAt || row.createdAt || new Date().toISOString())
-        }));
-        return rows.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
-      } catch (_error) {
-        // Fall back to local documents.
-      }
+      const response = await api.get(`/profiles/${profileId}/documents`);
+      const rows = toArray<Record<string, unknown>>(response.data).map((row) => ({
+        id: String(row.id || makeId('doc')),
+        profileId,
+        fileName: String(row.fileName || row.name || 'Document'),
+        fileType: String(row.fileType || row.mimeType || 'application/octet-stream'),
+        fileSize: Number(row.fileSize || 0),
+        uploadedAt: String(row.uploadedAt || row.createdAt || new Date().toISOString())
+      }));
+      return rows.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
     }
 
     const store = readProfileStore();
@@ -520,22 +499,18 @@ export const profileOpsService = {
     payload: Omit<ProfileDocumentRecord, 'id' | 'profileId' | 'uploadedAt'>
   ): Promise<ProfileDocumentRecord> {
     if (!isDemoMode()) {
-      try {
-        const response = await api.post(`/profiles/${profileId}/documents`, payload);
-        const row = response.data as Record<string, unknown>;
-        const document: ProfileDocumentRecord = {
-          id: String(row.id || makeId('doc')),
-          profileId,
-          fileName: String(row.fileName || payload.fileName),
-          fileType: String(row.fileType || payload.fileType),
-          fileSize: Number(row.fileSize || payload.fileSize),
-          uploadedAt: String(row.uploadedAt || row.createdAt || new Date().toISOString())
-        };
-        pushAudit({ action: 'CREATE', entity: 'PROFILE_DOCUMENT', entityId: document.id, details: { profileId } });
-        return document;
-      } catch (_error) {
-        // Fall back to local document creation.
-      }
+      const response = await api.post(`/profiles/${profileId}/documents`, payload);
+      const row = response.data as Record<string, unknown>;
+      const document: ProfileDocumentRecord = {
+        id: String(row.id || makeId('doc')),
+        profileId,
+        fileName: String(row.fileName || payload.fileName),
+        fileType: String(row.fileType || payload.fileType),
+        fileSize: Number(row.fileSize || payload.fileSize),
+        uploadedAt: String(row.uploadedAt || row.createdAt || new Date().toISOString())
+      };
+      pushAudit({ action: 'CREATE', entity: 'PROFILE_DOCUMENT', entityId: document.id, details: { profileId } });
+      return document;
     }
 
     const store = readProfileStore();
@@ -1528,8 +1503,9 @@ export const roomOpsService = {
         }));
 
         return rows.sort((a, b) => a.name.localeCompare(b.name));
-      } catch (_error) {
-        // Fall back to local room type store.
+      } catch (error) {
+        // Real accounts never fall back to the built-in sample room types.
+        throw error;
       }
     }
 
