@@ -92,72 +92,25 @@ interface ProfileStore {
 }
 
 const defaultProfileStore: ProfileStore = {
-  profiles: [
-    {
-      id: makeId('company'),
-      type: 'COMPANY',
-      name: 'Demo Corporate Ltd',
-      email: 'travel@democorp.ng',
-      phone: '+2348010001111',
-      isBlacklisted: false,
-      totalStays: 14,
-      lastVisit: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      metadata: {
-        creditLimit: 1500000,
-        paymentTerms: 30,
-        defaultDiscount: 8
-      }
-    },
-    {
-      id: makeId('agent'),
-      type: 'TRAVEL_AGENT',
-      name: 'Naija Travel Desk',
-      email: 'ops@naijatravel.ng',
-      phone: '+2348091112222',
-      isBlacklisted: false,
-      totalStays: 9,
-      lastVisit: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      metadata: {
-        iataNumber: 'IATA-44512',
-        commissionRate: 10
-      }
-    },
-    {
-      id: makeId('source'),
-      type: 'SOURCE',
-      name: 'Lagos Chamber of Commerce',
-      email: 'hospitality@lcc.ng',
-      phone: '+2347051234567',
-      isBlacklisted: false,
-      totalStays: 4,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: makeId('group'),
-      type: 'GROUP',
-      name: 'ACME Q2 Leadership Retreat',
-      email: 'events@acme.ng',
-      phone: '+2348069876543',
-      isBlacklisted: false,
-      totalStays: 2,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      metadata: {
-        blockCode: 'ACME-RETREAT',
-        eventName: 'Leadership Retreat'
-      }
-    }
-  ],
+  profiles: [],
   notes: {},
   documents: {}
 };
 
-const readProfileStore = (): ProfileStore => getStore<ProfileStore>(PROFILE_KEY, defaultProfileStore);
+// The four sample profiles the demo used to start with. Browsers that opened
+// the demo before they were removed still have them saved; drop them on read.
+const RETIRED_SAMPLE_EMAILS = new Set(['travel@democorp.ng', 'ops@naijatravel.ng', 'hospitality@lcc.ng', 'events@acme.ng']);
+
+const readProfileStore = (): ProfileStore => {
+  const store = getStore<ProfileStore>(PROFILE_KEY, defaultProfileStore);
+  const profiles = (store.profiles || []).filter((profile) => !RETIRED_SAMPLE_EMAILS.has(String(profile.email || '').toLowerCase()));
+  if (profiles.length !== (store.profiles || []).length) {
+    const cleaned = { ...store, profiles };
+    setStore(PROFILE_KEY, cleaned);
+    return cleaned;
+  }
+  return store;
+};
 const writeProfileStore = (store: ProfileStore) => setStore(PROFILE_KEY, store);
 /** Older builds kept profiles (seeded with demo ones) in the browser for every account. */
 const clearLegacyProfileCache = () => {
